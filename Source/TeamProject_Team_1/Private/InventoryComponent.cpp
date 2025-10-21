@@ -1,0 +1,156 @@
+#include "InventoryComponent.h"
+#include "FPSItemBase.h"
+
+
+UInventoryComponent::UInventoryComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+
+}
+
+
+void UInventoryComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+}
+
+
+void UInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+}
+
+//아이템을 인벤토리에 넣을 수 있는지 확인 후 가능하면 배치
+bool UInventoryComponent::TryAddItem(AFPSItemBase* ItemToAdd)
+{
+	if (ItemToAdd)
+	{
+		for (int32 i = 0; i < Items.Num(); ++i)
+		{
+			if (IsRoomAvailable(ItemToAdd, i))
+			{
+				AddItemAt(ItemToAdd, i);
+				return true;
+			}
+		}
+		return false;
+	}
+	return false;
+}
+
+//아이템이 들어갈 공간이 있는지 확인
+bool UInventoryComponent::IsRoomAvailable(AFPSItemBase* ItemToAdd, int32 TopLeftIndex)
+{
+	FIntPoint Dimensions = ItemToAdd->GetDimensions();
+	FIntPoint Tile = IndexToTile(TopLeftIndex);
+
+	for (int32 i = Tile.X; i <= Tile.X + Dimensions.X - 1; ++i)
+	{
+		for (int32 j = Tile.Y; j <= Tile.Y + Dimensions.Y - 1; ++j)
+		{
+			if (IsTileValid(FIntPoint(i, j)))
+			{
+				int32 Index = TileToIndex(FIntPoint(i, j));
+
+				if (GetResultAtIndex(Index))
+				{
+					if (GetItemAtIndex(Index))
+					{
+						return false;
+					}
+				}
+				else
+				{
+					return false;
+				}
+			}
+			else
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+//타일 좌표가 인벤토리 범위 안에 있는지 확인
+bool UInventoryComponent::IsTileValid(FIntPoint Tile)
+{
+	if (Tile.X >= 0 && Tile.Y >= 0 && Tile.X < Colums && Tile.Y < Rows)
+	{
+		return true;
+	}
+	else
+	{
+		return false;
+	}
+}
+
+//index가 아이템 배열에 있는지 확인
+bool UInventoryComponent::GetResultAtIndex(int32 Index)
+{
+	if (Items.IsValidIndex(Index))
+	{
+		return true;
+	}
+	return false;
+}
+
+//인덱스에 있는 아이템 반환
+AFPSItemBase* UInventoryComponent::GetItemAtIndex(int32 Index)
+{
+	if (Items.IsValidIndex(Index))
+	{
+		return Items[Index];
+	}
+	return nullptr;
+}
+
+//index를 타일 좌표로
+FIntPoint UInventoryComponent::IndexToTile(int32 Index)
+{
+	return FIntPoint(Index % Colums, Index / Colums);
+}
+
+//타일 좌표를 index로
+int32 UInventoryComponent::TileToIndex(FIntPoint Tile)
+{
+	int32 Index = Tile.X + Tile.Y * Colums;
+	return Index;
+}
+
+//인벤토리 items 배열에 아이템 배치
+//아이템이 차지하는 모든 칸을 같은 아이템으로 채움
+void UInventoryComponent::AddItemAt(AFPSItemBase* ItemToAdd, int32 TopLeftIndex)
+{
+	FIntPoint Dimensions = ItemToAdd->GetDimensions();
+	FIntPoint Tile = IndexToTile(TopLeftIndex);
+
+	for (int32 i = Tile.X; i <= Tile.X + Dimensions.X - 1; ++i)
+	{
+		for (int32 j = Tile.Y; j <= Tile.Y + Dimensions.Y - 1; ++j)
+		{
+			Items[TileToIndex(FIntPoint(i, j))] = ItemToAdd;
+		}
+	}
+
+	AddedItem = true;
+}
+
+TMap<AFPSItemBase*, FIntPoint> UInventoryComponent::GetAllItems()
+{
+	for (int32 i = 0; i < Items.Num(); ++i)
+	{
+		if (Items[i])
+		{
+			if (!AllItems.Contains(Items[i]))
+			{
+				AllItems.Add(Items[i], IndexToTile(i));
+			}
+		}
+	}
+
+	return AllItems;
+}
