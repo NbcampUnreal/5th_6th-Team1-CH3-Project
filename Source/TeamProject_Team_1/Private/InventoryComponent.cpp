@@ -1,5 +1,6 @@
 #include "InventoryComponent.h"
 #include "FPSItemBase.h"
+#include "InventoryGridWidget.h"
 
 
 UInventoryComponent::UInventoryComponent()
@@ -19,6 +20,12 @@ void UInventoryComponent::BeginPlay()
 void UInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (AddedItem)
+	{
+		InventoryGridWidgetRef->Refresh();
+		AddedItem = false;
+	}
 
 }
 
@@ -153,4 +160,23 @@ TMap<AFPSItemBase*, FIntPoint> UInventoryComponent::GetAllItems()
 	}
 
 	return AllItems;
+}
+
+void UInventoryComponent::SetInventoryGridWidget(UInventoryGridWidget* GridWidgetRef)
+{
+	InventoryGridWidgetRef = GridWidgetRef;
+}
+
+void UInventoryComponent::RemoveItem(AFPSItemBase* ItemToRemove)
+{
+	if (ItemToRemove)
+	{
+		for (int32 i = 0; i < Items.Num(); ++i)
+		{
+			if (Items[i] == ItemToRemove)
+			{
+				Items[i] = nullptr;
+			}
+		}
+	}
 }

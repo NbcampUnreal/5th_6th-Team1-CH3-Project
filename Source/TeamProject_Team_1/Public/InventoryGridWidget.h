@@ -5,7 +5,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "InventoryComponent.h"
 #include "InventoryDataStruct.h"
-//캐릭터 헤더 추가 
+#include "PlayerCharacter.h"
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "InventoryGridWidget.generated.h"
@@ -30,8 +30,9 @@ public:
 	UCanvasPanel* GridCanvas;
 
 	//아이템 아이콘
-	//ACharacter* CharacterRef;
+	APlayerCharacter* CharacterRef;
 	UInventoryComponent* InventoryComponent;
+
 	UPanelSlot* PanelSlot;
 
 	//inventory size

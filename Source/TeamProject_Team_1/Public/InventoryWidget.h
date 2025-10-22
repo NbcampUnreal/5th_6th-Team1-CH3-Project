@@ -9,6 +9,8 @@
 class UCanvasPanel;
 class UBorder;
 class UBackgroundBlur;
+class APlayerCharacter;
+class AFPSItemBase;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API UInventoryWidget : public UUserWidget
@@ -25,6 +27,14 @@ public:
 	UPROPERTY(meta = (BindWidget))
 	UBackgroundBlur* Blur;
 
+	AFPSItemBase* SpawnedItem;
+
 protected:
+	APlayerCharacter* CharacterRef;
+
 	virtual void NativeConstruct() override;
+
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent);
+
+	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation);
 };

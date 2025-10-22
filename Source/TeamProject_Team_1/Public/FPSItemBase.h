@@ -67,7 +67,6 @@ protected:
 		int32 OtherBodyIndex);
 
 	//아이템 크기
-	UPROPERTY(EditAnywhere, Category = "Item Info | Dimensions")
 	FIntPoint Dimensions;
 
 	//데이터 테이블
@@ -78,13 +77,13 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Item Data")
 	FName ItemRowName;
 
-	// 실제 로드된 데이터
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item Data")
-	FFPSItemData ItemData;
 
 	void LoadItemData();
 
 public:
+	// 실제 로드된 데이터
+	FFPSItemData ItemData;
+
 	virtual void Interact(AActor* Interactor) override;
 
 	FIntPoint GetDimensions() const;

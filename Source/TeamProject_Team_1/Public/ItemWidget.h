@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -10,7 +8,8 @@ class UCanvasPanel;
 class USizeBox;
 class UBorder;
 class UImage;
-//class FPSCharacter;
+class APlayerCharacter;
+class AFPSItemBase;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API UItemWidget : public UUserWidget
@@ -28,11 +27,19 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UImage* ItemImage;
 
-	//AFPSCharacter* CharacterRef;
+	APlayerCharacter* CharacterRef;
+	AFPSItemBase* Item;
 	
 	FVector2D Size;
 
 	virtual void NativeConstruct() override;
 
 	void Refresh(AActor* ItemToAdd);
+
+	//drag drop ÇÔ¼ö
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
+
+	virtual void NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation) override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 };
