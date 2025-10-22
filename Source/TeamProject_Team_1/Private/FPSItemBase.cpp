@@ -70,8 +70,11 @@ void AFPSItemBase::OnInnerSphereOverlapBegin(UPrimitiveComponent* OverlappedComp
 {
     if (OtherActor && OtherActor != this)
     {
-        OuterIcon->SetHiddenInGame(false);
-        InnerIcon->SetHiddenInGame(true);
+        OuterIcon->SetHiddenInGame(true);
+        OuterIcon->SetVisibility(false);
+
+        InnerIcon->SetHiddenInGame(false);
+        InnerIcon->SetVisibility(true);
     }
 }
 
@@ -79,8 +82,15 @@ void AFPSItemBase::OnInnerSphereOverlapEnd(UPrimitiveComponent* OverlappedComp, 
 {
     if (OtherActor && OtherActor != this)
     {
-        OuterIcon->SetHiddenInGame(true);
-        InnerIcon->SetHiddenInGame(false);
+        // InnerSphere에서 나왔지만 OuterSphere에는 여전히 있는지 확인
+        if (OuterSphere->IsOverlappingActor(OtherActor))
+        {
+            OuterIcon->SetHiddenInGame(false);
+            OuterIcon->SetVisibility(true);
+        }
+
+        InnerIcon->SetHiddenInGame(true);
+        InnerIcon->SetVisibility(false);
     }
 }
 

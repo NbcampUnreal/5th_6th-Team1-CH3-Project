@@ -12,6 +12,7 @@ class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
 struct FInputActionValue;
+class UInventoryComponent;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API APlayerCharacter : public ACharacterBase
@@ -28,6 +29,14 @@ public:
 	USkeletalMeshComponent* SkeletalComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	UCameraComponent* CameraComp;
+
+	UPROPERTY(EditAnywhere)
+	UInventoryComponent* InventoryComponent;
+
+	UPROPERTY(EditAnywhere, Category = "UI")
+	TSubclassOf<UUserWidget> ItemWidgetClass;
+	UUserWidget* ItemWidget;
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* MoveAction;
@@ -46,6 +55,16 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* AimAction;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* InventoryAction;
+
+	UPROPERTY(EditAnywhere, Category = "UI")
+	TSubclassOf<UUserWidget> InventoryWidgetClass;
+	UUserWidget* InventoryWidget;
+
+	APlayerController* GetPlayerController;
+
 
 	UPROPERTY(EditAnywhere, Category = "Weapons")
 	FName FirstPersonWeaponSocket = FName("HandGrip_R");
@@ -90,12 +109,17 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void StopSprint();
 	
+	UFUNCTION(BlueprintCallable, Category = "Input")
+	void ToggleInventory();
+
 public:
 	void AttachmentWeaponMeshes(AWeapon* Weapon);
 
 public:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "Weapon")
 	TSubclassOf<AWeapon> WeaponClass;
+
+	AActor* ItemToAdd;
 
 protected:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "State")
@@ -121,5 +145,15 @@ protected:
 	virtual void BeginPlay() override;
 
 	virtual void Tick(float DeltaTime) override;
+
+	//아이템 테스트 용. 추후 변경 예정
+	UFUNCTION()
+	void OnBeginOverlap(
+		UPrimitiveComponent* HitComp,
+		AActor* OtherActor,
+		UPrimitiveComponent* OtherComp,
+		int32 OtherBodyIndex,
+		bool bFromSweep,
+		const FHitResult& SweepResult);
 
 };

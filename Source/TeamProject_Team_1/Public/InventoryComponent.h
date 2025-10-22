@@ -5,6 +5,7 @@
 #include "InventoryComponent.generated.h"
 
 class AFPSItemBase;
+class UInventoryGridWidget;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class TEAMPROJECT_TEAM_1_API UInventoryComponent : public UActorComponent
@@ -43,8 +44,13 @@ public:
 	//item UI
 	bool AddedItem = false;
 
+	UInventoryGridWidget* InventoryGridWidgetRef;
+
 	TMap<AFPSItemBase*, FIntPoint> GetAllItems();
 
+	void SetInventoryGridWidget(UInventoryGridWidget* GridWidgetRef);
+
+	void RemoveItem(AFPSItemBase* ItemToRemove);
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;

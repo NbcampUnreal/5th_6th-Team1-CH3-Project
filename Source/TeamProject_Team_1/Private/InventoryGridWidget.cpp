@@ -3,18 +3,18 @@
 #include "ItemWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
-//캐릭터 헤더 추가
+#include "PlayerCharacter.h"
 
 //inventory UI resize
 void UInventoryGridWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	/*
-	ACharacter* Player = Cast<ACharacter>(GetOwningPlayerPawn());
+	
+	CharacterRef = Cast<APlayerCharacter>(GetOwningPlayerPawn());
+	if (!CharacterRef) return;
 
-	UInventoryComponent* InventoryComponent = Player->InventoryComponent;
-
-	if (!Player) return;
+	InventoryComponent = CharacterRef->InventoryComponent;
+	if (!InventoryComponent) return;
 
 	Colums = InventoryComponent->Colums;
 	Rows = InventoryComponent->Rows;
@@ -22,6 +22,12 @@ void UInventoryGridWidget::NativeConstruct()
 
 	float NewWidth = Colums * TileSize;
 	float NewHeight = Rows * TileSize;
+
+	if (LineStructData)
+	{
+		delete LineStructData;
+		LineStructData = nullptr;
+	}
 
 	LineStructData = new FLines();
 
@@ -34,12 +40,19 @@ void UInventoryGridWidget::NativeConstruct()
 	BorderAsCanvasSlot->SetSize(FVector2D(NewWidth, NewHeight));
 
 	CreateLineSegments();
-	*/
+
+	InventoryComponent->SetInventoryGridWidget(this);
+	
 }
 
 //Draw inventory lines
 void UInventoryGridWidget::CreateLineSegments()
 {
+	if (!LineStructData) return;
+
+	LineStructData->XLines.Empty();
+	LineStructData->YLines.Empty();
+	
 	for (int32 i = 0; i <= Colums; ++i)
 	{
 		float X = i * TileSize;
@@ -71,34 +84,42 @@ void UInventoryGridWidget::CreateLineSegments()
 
 int32 UInventoryGridWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect, FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
 {
-	Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+	int32 CurrentLayer = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
 
 	FPaintContext PaintContext(AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
 	FLinearColor CustomColor(0.5f, 0.5f, 0.5f, 0.5f);
-	FVector2D TopLeft = GridBorder->GetCachedGeometry().GetAbsolutePosition();
+	FVector2D TopLeft = GridBorder->GetCachedGeometry().GetLocalPositionAtCoordinates(FVector2D(0.f, 0.f));
 
-	for (int32 i = 0; i <= Colums; ++i)
+	// 안전성 체크
+	if (!LineStructData)
 	{
-		float X = i * TileSize;
-		UWidgetBlueprintLibrary::DrawLine(PaintContext, TopLeft + FVector2D(X, 0), TopLeft + FVector2D(X, Rows * TileSize), CustomColor);
+		return CurrentLayer;
 	}
 
-	for (int32 j = 0; j <= Rows; ++j)
+	if (!GridBorder)
 	{
-		float Y = j * TileSize;
-		UWidgetBlueprintLibrary::DrawLine(PaintContext, TopLeft + FVector2D(0, Y), TopLeft + FVector2D(Colums * TileSize, Y), CustomColor);
+		return CurrentLayer;
 	}
 
-	return LayerId + 1;
+	int32 k = 0;
+	for (int32 i = 0; i < LineStructData->XLines.Num(); ++i)
+	{
+		for (int32 j = 0; j < LineStructData->YLines.Num(); ++j)
+		{
+			k = i;
+		}
+
+		UWidgetBlueprintLibrary::DrawLine(PaintContext, FVector2D(StartX[i], StartY[k]) + TopLeft, FVector2D(EndX[i], EndY[k]) + TopLeft, CustomColor);
+	}
+
+	return int32();
 }
 
 void UInventoryGridWidget::Refresh()
 {
 	TArray<AFPSItemBase*> Keys;
-
 	InventoryComponent->GetAllItems().GetKeys(Keys);
 	
-	/*
 	if (CharacterRef->ItemWidgetClass)
 	{
 		CharacterRef->ItemWidget = CreateWidget(GetWorld(), CharacterRef->ItemWidgetClass);
@@ -115,8 +136,5 @@ void UInventoryGridWidget::Refresh()
 			Cast<UCanvasPanelSlot>(PanelSlot)->SetPosition(FVector2D(X, Y));
 		}
 	}
-	*/
-
-
 	
 }

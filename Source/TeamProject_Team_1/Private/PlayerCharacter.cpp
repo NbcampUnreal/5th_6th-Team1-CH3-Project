@@ -3,6 +3,7 @@
 
 #include "PlayerCharacter.h"
 #include "EnhancedInputComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "FPSPlayerController.h"
@@ -10,6 +11,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Weapon.h"
+#include "Kismet/GameplayStatics.h"
+#include "Blueprint/UserWidget.h"
+#include "InventoryComponent.h"
+#include "FPSItemBase.h"
 
 
 APlayerCharacter::APlayerCharacter():
@@ -45,6 +50,11 @@ APlayerCharacter::APlayerCharacter():
 	GetMesh()->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::WorldSpaceRepresentation;
 	
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
+	
+	//테스트용 추후 변경 예정
+	GetCapsuleComponent()->OnComponentBeginOverlap.AddDynamic(this, &APlayerCharacter::OnBeginOverlap);
 }
 
 
@@ -71,6 +81,8 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &APlayerCharacter::StartSprint);
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopSprint);
+
+			EnhancedInputComponent->BindAction(InventoryAction, ETriggerEvent::Started, this, &APlayerCharacter::ToggleInventory);
 		}
 	}
 	else
@@ -87,6 +99,20 @@ void APlayerCharacter::BeginPlay()
 		AWeapon* SpawnedWeapon = GetWorld()->SpawnActor<AWeapon>(WeaponClass);
 		AttachmentWeaponMeshes(SpawnedWeapon);
 	}
+
+	GetPlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+	if (GetPlayerController)
+	{
+		if (InventoryWidgetClass)
+		{
+			InventoryWidget = CreateWidget(GetWorld(), InventoryWidgetClass);
+			InventoryWidget->SetOwningPlayer(GetPlayerController);
+			InventoryWidget->AddToViewport();
+			InventoryWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	}
+
+	InventoryComponent->Items.SetNum(InventoryComponent->Colums * InventoryComponent->Rows);
 }
 
 void APlayerCharacter::Tick(float DeltaTime)
@@ -190,6 +216,22 @@ void APlayerCharacter::StopSprint()
 	IsSprint = false;
 }
 
+void APlayerCharacter::ToggleInventory()
+{
+	if (InventoryWidget->GetVisibility() == ESlateVisibility::Collapsed)
+	{
+		InventoryWidget->SetVisibility(ESlateVisibility::Visible);
+		GetPlayerController->SetInputMode(FInputModeGameAndUI());
+		GetPlayerController->SetShowMouseCursor(true);
+	}
+	else
+	{
+		InventoryWidget->SetVisibility(ESlateVisibility::Collapsed);
+		GetPlayerController->SetInputMode(FInputModeGameOnly());
+		GetPlayerController->SetShowMouseCursor(false);
+	}
+}
+
 void APlayerCharacter::AttachmentWeaponMeshes(AWeapon* Weapon)
 {
 	const FAttachmentTransformRules AttachmentRule(EAttachmentRule::SnapToTarget, false);
@@ -201,3 +243,25 @@ void APlayerCharacter::AttachmentWeaponMeshes(AWeapon* Weapon)
 
 }
 
+void APlayerCharacter::OnBeginOverlap(
+	UPrimitiveComponent* HitComp,
+	AActor* OtherActor,
+	UPrimitiveComponent* OtherComp,
+	int32 OtherBodyIndex,
+	bool bFromSweep,
+	const FHitResult& SweepResult)
+{
+	ItemToAdd = OtherActor;
+	
+	AFPSItemBase* Item = Cast<AFPSItemBase>(OtherActor);
+
+	if (Item)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red, TEXT("Overlap"));
+
+		if (InventoryComponent->TryAddItem(Item))
+		{
+			OtherActor->Destroy();
+		}
+	}
+}
