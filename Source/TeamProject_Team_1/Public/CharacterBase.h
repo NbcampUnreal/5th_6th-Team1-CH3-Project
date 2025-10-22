@@ -4,7 +4,7 @@
 #include "GameFramework/Character.h"
 #include "CharacterBase.generated.h"
 
-UCLASS()
+UCLASS(Abstract)
 class TEAMPROJECT_TEAM_1_API ACharacterBase : public ACharacter
 {
 	GENERATED_BODY()
@@ -15,7 +15,13 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
-	int32 HP;
+	int32 HP=100;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
+	float WalkSpeed = 400.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float WalkMultiplyer = 2.f;
 
 	virtual void Tick(float DeltaTime) override;
 

@@ -89,6 +89,12 @@ protected:
 
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void StopSprint();
+
+	UFUNCTION(BlueprintCallable, Category = "State")
+	void ReduceStamina();
+
+	UFUNCTION(BlueprintCallable, Category = "Input")
+	void RestoreStamina();
 	
 public:
 	void AttachmentWeaponMeshes(AWeapon* Weapon);
@@ -105,16 +111,22 @@ protected:
 	bool IsSprint = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	float WalkSpeed = 400.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	float WalkMultiplyer = 2.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float MaxStamina = 100.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float CurrentStamina = MaxStamina;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float ReduceStaminaValue = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float RestoreStaminaValue = 2.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float JumpStaminaValue = 30.f;
+
+	FTimerHandle StaminaChange;
+
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 

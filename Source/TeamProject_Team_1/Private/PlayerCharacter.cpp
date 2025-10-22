@@ -10,7 +10,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Weapon.h"
-
+#include "TimerManager.h"
 
 APlayerCharacter::APlayerCharacter():
 	MoveAction(nullptr),
@@ -92,19 +92,6 @@ void APlayerCharacter::BeginPlay()
 void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	UE_LOG(LogTemp, Error, TEXT("%.2f"), CurrentStamina);
-	if (IsSprint&&!GetCharacterMovement()->IsFalling())
-	{
-		CurrentStamina = FMath::Clamp(CurrentStamina - 20 * DeltaTime, 0.f, MaxStamina);
-		if (CurrentStamina <= 0)
-		{
-			StopSprint();
-		}
-	}
-	else
-	{
-		CurrentStamina = FMath::Clamp(CurrentStamina + 30 * DeltaTime, 0.f, MaxStamina);
-	}
 }
 
 void APlayerCharacter::DoAim(float Yaw, float Pitch)
@@ -129,7 +116,7 @@ void APlayerCharacter::DoJumpStart()
 {
 	if (CurrentStamina <= 10) return;
 
-	CurrentStamina -= 30.f;
+	CurrentStamina = FMath::Clamp(CurrentStamina - JumpStaminaValue, 0.f, 100.f);
 	
 	Jump();
 }
@@ -179,15 +166,49 @@ void APlayerCharacter::StartSprint()
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * WalkMultiplyer;
 	
 	IsSprint = true;
+
+	GetWorld()->GetTimerManager().SetTimer(
+		StaminaChange,
+		this,
+		&APlayerCharacter::ReduceStamina,
+		0.2f,
+		true
+	);
 }
 
 void APlayerCharacter::StopSprint()
 {
 	if (!IsSprint) return;
 
+	GetWorld()->GetTimerManager().ClearTimer(StaminaChange);
+	GetWorld()->GetTimerManager().SetTimer(
+		StaminaChange,
+		this,
+		&APlayerCharacter::RestoreStamina,
+		0.2f,
+		true
+	);
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	IsSprint = false;
+}
+
+void APlayerCharacter::ReduceStamina()
+{
+	if (IsSprint && !GetCharacterMovement()->IsFalling())
+	{
+		CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue, 0.f, MaxStamina);
+		if (CurrentStamina <= 0)
+		{
+			StopSprint();
+		}
+	}
+}
+
+void APlayerCharacter::RestoreStamina()
+{	
+	CurrentStamina = FMath::Clamp(CurrentStamina + RestoreStaminaValue, 0.f, MaxStamina);	
 }
 
 void APlayerCharacter::AttachmentWeaponMeshes(AWeapon* Weapon)
