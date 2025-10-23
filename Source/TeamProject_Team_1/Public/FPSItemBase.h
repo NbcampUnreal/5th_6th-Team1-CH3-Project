@@ -8,6 +8,7 @@
 
 class USphereComponent;
 class UBillboardComponent;
+class UMaterialInterface;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AFPSItemBase : public AActor, public IFPSItemInterface
@@ -32,7 +33,16 @@ protected:
 	UPROPERTY(EditAnywhere)
 	UBillboardComponent* InnerIcon;
 
+	UPROPERTY(EditAnywhere)
+	UTexture2D* RotatedIcon;
+
 	virtual void BeginPlay() override;
+
+	//에디터에서 데이터 변경시 즉시 확인
+	virtual void OnConstruction(const FTransform& Transform) override;
+
+	//beginplay 이전에 데이터 초기화
+	virtual void PostInitializeComponents() override;
 
 	UFUNCTION()
 	void OnOuterSphereOverlapBegin(
@@ -66,19 +76,15 @@ protected:
 		UPrimitiveComponent* OtherComp,
 		int32 OtherBodyIndex);
 
-	//아이템 크기
+	//인벤토리에서 아이템 크기
 	FIntPoint Dimensions;
 
-	//데이터 테이블
+	//데이터 테이블과 row name을 한번에 관리
 	UPROPERTY(EditAnywhere, Category = "Item Data")
-	UDataTable* ItemDataTable;
-
-	// 데이터 테이블에서 불러올 Row 이름
-	UPROPERTY(EditAnywhere, Category = "Item Data")
-	FName ItemRowName;
-
+	FDataTableRowHandle ItemDataHandle;
 
 	void LoadItemData();
+
 
 public:
 	// 실제 로드된 데이터
@@ -88,4 +94,11 @@ public:
 
 	FIntPoint GetDimensions() const;
 
+	//아이템 회전
+	UTexture2D* GetRotatedIcon();
+
+	bool GetIsRotated();
+	bool IsRotated;
+
+	void RotateItem();
 };

@@ -15,6 +15,7 @@
 #include "Blueprint/UserWidget.h"
 #include "InventoryComponent.h"
 #include "FPSItemBase.h"
+#include "InventoryGridWidget.h"
 
 
 APlayerCharacter::APlayerCharacter():
@@ -252,6 +253,8 @@ void APlayerCharacter::OnBeginOverlap(
 	const FHitResult& SweepResult)
 {
 	ItemToAdd = OtherActor;
+
+	InventoryComponent->InventoryGridWidgetRef->Dropped = false;
 	
 	AFPSItemBase* Item = Cast<AFPSItemBase>(OtherActor);
 
