@@ -1,11 +1,8 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "InventoryWidget.h"
-#include "Blueprint/DragDropOperation.h"
 #include "PlayerCharacter.h"
-#include "Kismet/GameplayStatics.h"
 #include "FPSItemBase.h"
+#include "Blueprint/DragDropOperation.h"
+#include "Kismet/GameplayStatics.h"
 
 void UInventoryWidget::NativeConstruct()
 {
@@ -47,12 +44,38 @@ bool UInventoryWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDrop
 		if (bHit)
 		{
 			SpawnLocation = HitResult.Location + FVector(0.f, 0.f, 10.f);
-			UE_LOG(LogTemp, Log, TEXT("Hit ground at: %s"), *HitResult.Location.ToString());
 		}
 		else
 		{
 			SpawnLocation = Start; // 바닥이 없으면 그냥 앞에 스폰
-			UE_LOG(LogTemp, Warning, TEXT("No ground detected, spawning in air at: %s"), *SpawnLocation.ToString());
+		}
+
+		const float SearchRadius = 50.f;     // 검사 반경 (아이템 크기에 따라 조정)
+		const int32 MaxAttempts = 10;        // 시도 횟수 제한
+		int32 Attempt = 0;
+
+		bool bFoundSpot = false;
+
+		for (int32 i = 0; i < MaxAttempts; i++)
+		{
+			bool bOverlapping = World->OverlapBlockingTestByChannel(
+				SpawnLocation,
+				FQuat::Identity,
+				ECC_WorldDynamic,
+				FCollisionShape::MakeSphere(SearchRadius),
+				Params
+			);
+
+			if (!bOverlapping)
+			{
+				bFoundSpot = true;
+				break;
+			}
+
+			// 랜덤한 방향으로 조금 이동
+			float Angle = FMath::RandRange(0.f, 2 * PI);
+			FVector Offset(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
+			SpawnLocation += Offset * (SearchRadius * 2.f + 10.f);
 		}
 
 		FActorSpawnParameters SpawnParams;

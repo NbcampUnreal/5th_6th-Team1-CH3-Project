@@ -26,8 +26,6 @@ public:
 
 	//item data
 	TArray<AFPSItemBase*> Items;
-	//캐릭터 beginplay에서 배열 크기 초기화
-	//InventoryComponent->Items.SetNum(InventoryComponent->Colums * InventoryComponent->Rows);
 
 	bool TryAddItem(AFPSItemBase* ItemToAdd);
 	bool IsRoomAvailable(AFPSItemBase* ItemToAdd, int32 TopLeftIndex);
@@ -51,6 +49,9 @@ public:
 	void SetInventoryGridWidget(UInventoryGridWidget* GridWidgetRef);
 
 	void RemoveItem(AFPSItemBase* ItemToRemove);
+
+	//아이템 추가 혹은 삭제시 불러올 새로고침 함수
+	void RefreshAllItems();
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;

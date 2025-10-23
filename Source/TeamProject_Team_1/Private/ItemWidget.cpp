@@ -4,9 +4,10 @@
 #include "ItemWidget.h"
 #include "PlayerCharacter.h"
 #include "FPSItemBase.h"
+#include "InventoryComponent.h"
+#include "InventoryGridWidget.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/Image.h"
-#include "InventoryComponent.h"
 #include "Components/SizeBox.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -20,7 +21,11 @@ void UItemWidget::NativeConstruct()
 
 	CharacterRef = Cast<APlayerCharacter>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
 
-	if (CharacterRef)
+	if (CharacterRef->InventoryComponent->InventoryGridWidgetRef->Dropped)
+	{
+		Refresh(CharacterRef->InventoryComponent->InventoryGridWidgetRef->DroppedItem);
+	}
+	else if (CharacterRef)
 	{
 		Refresh(CharacterRef->ItemToAdd);
 	}
@@ -29,16 +34,25 @@ void UItemWidget::NativeConstruct()
 void UItemWidget::Refresh(AActor* ItemToAdd)
 {
 	Item = Cast<AFPSItemBase>(ItemToAdd);
+	if (!Item || !ItemImage) return;
 
 	ItemImage->SetBrushFromTexture(Item->ItemData.Icon);
 
-	Size = FVector2D(Item->ItemData.Dimensions.X * CharacterRef->InventoryComponent->TileSize, Item->ItemData.Dimensions.Y * CharacterRef->InventoryComponent->TileSize);
+	float Angle = Item->GetIsRotated() ? 90.f : 0.f;
+	ItemImage->SetRenderTransformAngle(Angle);
+
+	Size = FVector2D(
+		Item->GetDimensions().X * CharacterRef->InventoryComponent->TileSize,
+		Item->GetDimensions().Y * CharacterRef->InventoryComponent->TileSize
+	);
 
 	BackgroundSizeBox->SetWidthOverride(Size.X);
 	BackgroundSizeBox->SetHeightOverride(Size.Y);
 
-	UCanvasPanelSlot* ImageAsCancasSlot = UWidgetLayoutLibrary::SlotAsCanvasSlot(ItemImage);
-	ImageAsCancasSlot->SetSize(Size);
+	if (UCanvasPanelSlot* ImageAsCanvasSlot = UWidgetLayoutLibrary::SlotAsCanvasSlot(ItemImage))
+	{
+		ImageAsCanvasSlot->SetSize(Size);
+	}
 }
 
 void UItemWidget::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)

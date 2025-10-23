@@ -19,6 +19,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item Info")
 	UTexture2D* Icon;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
+	UStaticMesh* ItemMesh;
+
 	// 아이템 크기 (인벤토리용)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item Info")
 	FIntPoint Dimensions;

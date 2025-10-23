@@ -34,7 +34,6 @@ protected:
 
 	virtual void NativeConstruct() override;
 
-	void Refresh(AActor* ItemToAdd);
 
 	//drag drop ÇÔ¼ö
 	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
@@ -42,4 +41,7 @@ protected:
 
 	virtual void NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+
+public:
+	void Refresh(AActor* ItemToAdd);
 };

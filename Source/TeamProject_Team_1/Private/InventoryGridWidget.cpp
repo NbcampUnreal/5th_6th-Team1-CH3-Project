@@ -4,6 +4,8 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "PlayerCharacter.h"
+#include "FPSItemBase.h"
+#include "ItemWidget.h"
 
 //inventory UI resize
 void UInventoryGridWidget::NativeConstruct()
@@ -15,6 +17,8 @@ void UInventoryGridWidget::NativeConstruct()
 
 	InventoryComponent = CharacterRef->InventoryComponent;
 	if (!InventoryComponent) return;
+
+	SetIsFocusable(true);
 
 	Colums = InventoryComponent->Colums;
 	Rows = InventoryComponent->Rows;
@@ -112,7 +116,233 @@ int32 UInventoryGridWidget::NativePaint(const FPaintArgs& Args, const FGeometry&
 		UWidgetBlueprintLibrary::DrawLine(PaintContext, FVector2D(StartX[i], StartY[k]) + TopLeft, FVector2D(EndX[i], EndY[k]) + TopLeft, CustomColor);
 	}
 
+	if (DrawDropLocation)
+	{
+		AFPSItemBase* Item = Cast<AFPSItemBase>(DraggedPayload);
+
+		if (IsRoomAvailableForPayload(Item))
+		{
+			DrawBackgroundBox(Item, FLinearColor(0.f, 1.f, 0.f, 0.25f), AllottedGeometry, TopLeft, OutDrawElements, LayerId);
+		}
+		else
+		{
+			DrawBackgroundBox(Item, FLinearColor(1.f, 0.f, 0.f, 0.25f), AllottedGeometry, TopLeft, OutDrawElements, LayerId);
+		}
+	}
+
 	return int32();
+}
+
+bool UInventoryGridWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+{
+	if (InOperation->Payload)
+	{
+		DroppedItem = Cast<AFPSItemBase>(InOperation->Payload);
+
+		if (IsRoomAvailableForPayload(DroppedItem))
+		{
+			InventoryComponent->RefreshAllItems();
+			InventoryComponent->AddItemAt(DroppedItem, InventoryComponent->TileToIndex(DraggedItemTopLeftTile));
+		}
+		else
+		{
+			InventoryComponent->RefreshAllItems();
+			if (!InventoryComponent->TryAddItem(DroppedItem))
+			{
+				if (InOperation->Payload)
+				{
+					FVector SpawnLocation;
+					FRotator SpawnRotation = CharacterRef->GetActorRotation();
+
+					UWorld* World = CharacterRef ? CharacterRef->GetWorld() : GetWorld();
+					if (!World) return false;
+
+					FVector Start = CharacterRef->GetActorLocation() + CharacterRef->GetActorForwardVector() * 700.f; //캐릭터 앞
+					FVector End = Start - FVector(0.f, 0.f, 500.f);
+
+					FHitResult HitResult;
+					FCollisionQueryParams Params;
+					Params.AddIgnoredActor(CharacterRef);
+
+					bool bHit = World->LineTraceSingleByChannel(
+						HitResult,
+						Start,
+						End,
+						ECC_Visibility,
+						Params
+					);
+
+					if (bHit)
+					{
+						SpawnLocation = HitResult.Location + FVector(0.f, 0.f, 10.f);
+					}
+					else
+					{
+						SpawnLocation = Start; // 바닥이 없으면 그냥 앞에 스폰
+					}
+
+					const float SearchRadius = 50.f;     // 검사 반경 (아이템 크기에 따라 조정)
+					const int32 MaxAttempts = 10;        // 시도 횟수 제한
+					int32 Attempt = 0;
+
+					bool bFoundSpot = false;
+
+					for (int32 i = 0; i < MaxAttempts; i++)
+					{
+						bool bOverlapping = World->OverlapBlockingTestByChannel(
+							SpawnLocation,
+							FQuat::Identity,
+							ECC_WorldDynamic,
+							FCollisionShape::MakeSphere(SearchRadius),
+							Params
+						);
+
+						if (!bOverlapping)
+						{
+							bFoundSpot = true;
+							break;
+						}
+
+						// 랜덤한 방향으로 조금 이동
+						float Angle = FMath::RandRange(0.f, 2 * PI);
+						FVector Offset(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
+						SpawnLocation += Offset * (SearchRadius * 2.f + 10.f);
+					}
+
+					FActorSpawnParameters SpawnParams;
+					SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+					AFPSItemBase* SpawnedItem = World->SpawnActor<AFPSItemBase>(InOperation->Payload->GetClass(), SpawnLocation, SpawnRotation, SpawnParams);
+				}
+			}
+		}
+
+		Dropped = true;
+		DrawDropLocation = false;
+		return true;
+	}
+	return false;
+}
+
+bool UInventoryGridWidget::IsRoomAvailableForPayload(AFPSItemBase* Item) const
+{
+	if (Item)
+	{
+		return InventoryComponent->IsRoomAvailable(Item, InventoryComponent->TileToIndex(DraggedItemTopLeftTile));
+	}
+	return false;
+}
+
+bool UInventoryGridWidget::NativeOnDragOver(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+{
+	if (InOperation->Payload)
+	{
+		DraggedItem = Cast<AFPSItemBase>(InOperation->Payload);
+
+		FVector2D ScreenPosition = InDragDropEvent.GetScreenSpacePosition();
+		FVector2D LocalPosition = InGeometry.AbsoluteToLocal (ScreenPosition);
+
+		FVector2D GridStarterCoordinates = GridBorder->GetCachedGeometry().GetLocalPositionAtCoordinates(FVector2D(0.f, 0.f));
+		FVector2D AdjustedPosition = LocalPosition - GridStarterCoordinates;
+
+		FIntPoint ResultTile;
+
+		bool Down_ = MousePostionInTileResult(AdjustedPosition).Down;
+		bool Right_ = MousePostionInTileResult(AdjustedPosition).Right;
+
+		if (Right_)
+		{
+			ResultTile.X = FMath::Clamp(DraggedItem->GetDimensions().X - 1, 0, DraggedItem->GetDimensions().X - 1);
+		}
+		else
+		{
+			ResultTile.X = FMath::Clamp(DraggedItem->GetDimensions().X, 0, DraggedItem->GetDimensions().X);
+		}
+
+		if (Down_)
+		{
+			ResultTile.Y = FMath::Clamp(DraggedItem->GetDimensions().Y - 1, 0, DraggedItem->GetDimensions().Y - 1);
+		}
+		else
+		{
+			ResultTile.Y = FMath::Clamp(DraggedItem->GetDimensions().Y, 0, DraggedItem->GetDimensions().Y);
+		}
+
+		DraggedItemTopLeftTile = FIntPoint(FMath::TruncToInt32(AdjustedPosition.X / InventoryComponent->TileSize),
+			FMath::TruncToInt32(AdjustedPosition.Y / InventoryComponent->TileSize)) - (ResultTile / 2);
+
+		return true;
+	}
+	return false;
+}
+
+FMousePositionInTile UInventoryGridWidget::MousePostionInTileResult(FVector2D MousePostion)
+{
+	MousePostionInTile.Right = fmod(MousePostion.X, InventoryComponent->TileSize) > (InventoryComponent->TileSize / 2);
+	MousePostionInTile.Down = fmod(MousePostion.Y, InventoryComponent->TileSize) > (InventoryComponent->TileSize / 2);
+	
+	return MousePostionInTile;
+}
+
+FReply UInventoryGridWidget::NativeOnPreviewKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (InKeyEvent.GetKey() == EKeys::R)
+	{
+		if (DraggedItem)
+		{
+			DraggedItem->RotateItem();
+
+			if (StoredDragOperation)
+			{
+				UItemWidget* VisualDraggedItem = Cast<UItemWidget>(StoredDragOperation->DefaultDragVisual);
+
+				if (VisualDraggedItem)
+				{
+					VisualDraggedItem->Refresh(DraggedItem);
+				}
+				return FReply::Handled();
+			}
+		}
+	}
+	
+	return Super::NativeOnPreviewKeyDown(InGeometry, InKeyEvent);
+}
+
+void UInventoryGridWidget::NativeOnDragEnter(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+{
+	Super::NativeOnDragEnter(InGeometry, InDragDropEvent, InOperation);
+
+	DraggedPayload = InOperation->Payload;
+
+	DrawDropLocation = true;
+
+	UDragDropOperation* DragOperation = Cast<UDragDropOperation>(InOperation);
+	if (DragOperation)
+	{
+		StoredDragOperation = DragOperation;
+	}
+}
+
+void UInventoryGridWidget::NativeOnDragLeave(const FDragDropEvent& InMouseEvent, UDragDropOperation* InOperation)
+{
+	Super::NativeOnDragLeave(InMouseEvent, InOperation);
+
+	DraggedPayload = nullptr;
+
+	DrawDropLocation = false;
+}
+
+void UInventoryGridWidget::DrawBackgroundBox(AFPSItemBase* Item, FLinearColor MyTintColor, const FGeometry& AllottedGeometry, FVector2D TopLeftCorner, FSlateWindowElementList& OutDrawElements, int32 LayedId) const
+{
+	FSlateBrush BoxBrush;
+	BoxBrush.DrawAs = ESlateBrushDrawType::Box;
+
+	FVector2D BoxSize(Item->GetDimensions().X * InventoryComponent->TileSize, Item->GetDimensions().Y * InventoryComponent->TileSize);
+	FIntPoint BoxPosition(DraggedItemTopLeftTile.X * InventoryComponent->TileSize, DraggedItemTopLeftTile.Y * InventoryComponent->TileSize);
+
+	FPaintGeometry PaintGeometry = AllottedGeometry.ToPaintGeometry(BoxSize, FSlateLayoutTransform(TopLeftCorner + BoxPosition));
+
+	FSlateDrawElement::MakeBox(OutDrawElements, LayedId, PaintGeometry, &BoxBrush, ESlateDrawEffect::None, MyTintColor);
 }
 
 void UInventoryGridWidget::Refresh()

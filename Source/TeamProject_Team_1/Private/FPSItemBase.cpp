@@ -46,8 +46,13 @@ void AFPSItemBase::BeginPlay()
     InnerSphere->OnComponentBeginOverlap.AddDynamic(this, &AFPSItemBase::OnInnerSphereOverlapBegin);
     InnerSphere->OnComponentEndOverlap.AddDynamic(this, &AFPSItemBase::OnInnerSphereOverlapEnd);
 
-    LoadItemData();
+}
 
+void AFPSItemBase::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+
+    LoadItemData();
 }
 
 void AFPSItemBase::OnOuterSphereOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
@@ -96,24 +101,39 @@ void AFPSItemBase::OnInnerSphereOverlapEnd(UPrimitiveComponent* OverlappedComp, 
 
 void AFPSItemBase::LoadItemData()
 {
-    if (!ItemDataTable || ItemRowName.IsNone())
+    if (!ItemDataHandle.DataTable || ItemDataHandle.RowName.IsNone())
     {
-        UE_LOG(LogTemp, Warning, TEXT("ItemDataTable or ItemRowName not set for %s"), *GetName());
+        UE_LOG(LogTemp, Warning, TEXT("Invalid ItemDataHandle for %s"), *GetName());
         return;
     }
 
-    FFPSItemData* Data = ItemDataTable->FindRow<FFPSItemData>(ItemRowName, TEXT(""));
+    const FFPSItemData* Data = ItemDataHandle.GetRow<FFPSItemData>(TEXT("LoadItemData"));
     if (Data)
     {
         ItemData = *Data;
-
         Dimensions = ItemData.Dimensions;
+
+        if (ItemData.ItemMesh)
+        {
+            Mesh->SetStaticMesh(ItemData.ItemMesh);
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning, TEXT("No mesh assigned for %s"), *ItemDataHandle.RowName.ToString());
+        }
     }
     else
     {
-        UE_LOG(LogTemp, Error, TEXT("Failed to find Item Row: %s"), *ItemRowName.ToString());
+        UE_LOG(LogTemp, Error, TEXT("Failed to find Item Row: %s"), *ItemDataHandle.RowName.ToString());
     }
 }
+
+void AFPSItemBase::PostInitializeComponents()
+{
+    Super::PostInitializeComponents();
+    LoadItemData();
+}
+
 
 void AFPSItemBase::Interact(AActor* Interactor)
 {
@@ -122,7 +142,37 @@ void AFPSItemBase::Interact(AActor* Interactor)
 
 FIntPoint AFPSItemBase::GetDimensions() const
 {
-    return Dimensions;
+    if (!IsRotated)
+    {
+        return Dimensions;
+    }
+    else
+    {
+        return FIntPoint(Dimensions.Y, Dimensions.X);
+    }
+    
+}
+
+UTexture2D* AFPSItemBase::GetRotatedIcon()
+{
+    return RotatedIcon;
+}
+
+bool AFPSItemBase::GetIsRotated()
+{
+    return IsRotated;
+}
+
+void AFPSItemBase::RotateItem()
+{
+    if (IsRotated)
+    {
+        IsRotated = false;
+    }
+    else
+    {
+        IsRotated = true;
+    }
 }
 
 

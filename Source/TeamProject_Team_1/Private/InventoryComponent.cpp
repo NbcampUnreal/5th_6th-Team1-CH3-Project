@@ -42,6 +42,16 @@ bool UInventoryComponent::TryAddItem(AFPSItemBase* ItemToAdd)
 				return true;
 			}
 		}
+		ItemToAdd->RotateItem();
+		for (int32 i = 0; i < Items.Num(); ++i)
+		{
+			if (IsRoomAvailable(ItemToAdd, i))
+			{
+				AddItemAt(ItemToAdd, i);
+				return true;
+			}
+		}
+		ItemToAdd->RotateItem();
 		return false;
 	}
 	return false;
@@ -177,6 +187,19 @@ void UInventoryComponent::RemoveItem(AFPSItemBase* ItemToRemove)
 			{
 				Items[i] = nullptr;
 			}
+		}
+	}
+}
+
+void UInventoryComponent::RefreshAllItems()
+{
+	AllItems.Empty();
+
+	for (int32 i = 0; i < Items.Num(); ++i)
+	{
+		if (Items[i])
+		{
+			AllItems.Add(Items[i], IndexToTile(i));
 		}
 	}
 }
