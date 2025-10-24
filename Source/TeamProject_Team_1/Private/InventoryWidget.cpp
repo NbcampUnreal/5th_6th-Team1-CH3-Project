@@ -26,7 +26,7 @@ bool UInventoryWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDrop
 		UWorld* World = CharacterRef ? CharacterRef->GetWorld() : GetWorld();
 		if (!World) return false;
 
-		FVector Start = CharacterRef->GetActorLocation() + CharacterRef->GetActorForwardVector() * 700.f; //캐릭터 앞
+		FVector Start = CharacterRef->GetActorLocation() + CharacterRef->GetActorForwardVector() * 250.f; //캐릭터 앞
 		FVector End = Start - FVector(0.f, 0.f, 500.f);
 
 		FHitResult HitResult;

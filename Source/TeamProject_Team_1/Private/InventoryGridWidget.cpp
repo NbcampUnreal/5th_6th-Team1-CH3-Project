@@ -1,11 +1,11 @@
 #include "InventoryGridWidget.h"
 #include "InventoryComponent.h"
+#include "InventoryWidget.h"
 #include "ItemWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "PlayerCharacter.h"
 #include "FPSItemBase.h"
-#include "ItemWidget.h"
 
 //inventory UI resize
 void UInventoryGridWidget::NativeConstruct()
@@ -304,7 +304,16 @@ FReply UInventoryGridWidget::NativeOnPreviewKeyDown(const FGeometry& InGeometry,
 			}
 		}
 	}
-	
+
+	// À§Á¬ ¼û±â±â
+	if (InKeyEvent.GetKey() == EKeys::Tab)
+	{
+		if (CharacterRef)
+		{
+			CharacterRef->ToggleInventory(); 
+		}
+		return FReply::Handled();
+	}
 	return Super::NativeOnPreviewKeyDown(InGeometry, InKeyEvent);
 }
 

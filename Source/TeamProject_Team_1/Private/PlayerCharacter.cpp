@@ -16,6 +16,7 @@
 #include "InventoryComponent.h"
 #include "FPSItemBase.h"
 #include "InventoryGridWidget.h"
+#include "FPSItemInterface.h"
 
 
 APlayerCharacter::APlayerCharacter():
@@ -53,9 +54,6 @@ APlayerCharacter::APlayerCharacter():
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
-	
-	//테스트용 추후 변경 예정
-	GetCapsuleComponent()->OnComponentBeginOverlap.AddDynamic(this, &APlayerCharacter::OnBeginOverlap);
 }
 
 
@@ -84,6 +82,8 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopSprint);
 
 			EnhancedInputComponent->BindAction(InventoryAction, ETriggerEvent::Started, this, &APlayerCharacter::ToggleInventory);
+
+			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayerCharacter::Interact);
 		}
 	}
 	else
@@ -119,7 +119,6 @@ void APlayerCharacter::BeginPlay()
 void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	UE_LOG(LogTemp, Error, TEXT("%.2f"), CurrentStamina);
 	if (IsSprint&&!GetCharacterMovement()->IsFalling())
 	{
 		CurrentStamina = FMath::Clamp(CurrentStamina - 20 * DeltaTime, 0.f, MaxStamina);
@@ -217,6 +216,47 @@ void APlayerCharacter::StopSprint()
 	IsSprint = false;
 }
 
+void APlayerCharacter::Interact()
+{
+	//키를 꾹 눌러도 한번만 함수 호출되도록
+	if (!bCanInteract) return;
+	bCanInteract = false;
+
+	// 0.3초 후에 다시 상호작용 가능
+	GetWorldTimerManager().SetTimer(
+		TimerHandle_InteractDelay,
+		[this]() { bCanInteract = true; },
+		0.2f,
+		false);
+
+	//카메라가 보는 방향으로 200cm 앞
+	FVector Start = CameraComp->GetComponentLocation();
+	FVector End = Start + (CameraComp->GetForwardVector() * 200.f);
+
+	//linetrace를 이용해 해당 액터가 상호작용 가능한지 확인
+	FHitResult Hit;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(this);
+
+	bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+
+	//디버그 용도
+	DrawDebugLine(GetWorld(), Start, End, FColor::Red, false, 1.0f, 0, 1.0f);
+
+	if (bHit && Hit.GetActor())
+	{
+		ItemToAdd = Hit.GetActor();
+
+		AFPSItemBase* Item = Cast<AFPSItemBase>(ItemToAdd);
+
+		if (ItemToAdd->GetClass()->ImplementsInterface(UFPSItemInterface::StaticClass()))
+		{
+			IFPSItemInterface::Execute_Interact(Item, this);
+		}
+		
+	}
+}
+
 void APlayerCharacter::ToggleInventory()
 {
 	if (InventoryWidget->GetVisibility() == ESlateVisibility::Collapsed)
@@ -244,27 +284,3 @@ void APlayerCharacter::AttachmentWeaponMeshes(AWeapon* Weapon)
 
 }
 
-void APlayerCharacter::OnBeginOverlap(
-	UPrimitiveComponent* HitComp,
-	AActor* OtherActor,
-	UPrimitiveComponent* OtherComp,
-	int32 OtherBodyIndex,
-	bool bFromSweep,
-	const FHitResult& SweepResult)
-{
-	ItemToAdd = OtherActor;
-
-	InventoryComponent->InventoryGridWidgetRef->Dropped = false;
-	
-	AFPSItemBase* Item = Cast<AFPSItemBase>(OtherActor);
-
-	if (Item)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red, TEXT("Overlap"));
-
-		if (InventoryComponent->TryAddItem(Item))
-		{
-			OtherActor->Destroy();
-		}
-	}
-}

@@ -9,6 +9,7 @@
 class USphereComponent;
 class UBillboardComponent;
 class UMaterialInterface;
+class APlayerCharacter;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AFPSItemBase : public AActor, public IFPSItemInterface
@@ -76,6 +77,9 @@ protected:
 		UPrimitiveComponent* OtherComp,
 		int32 OtherBodyIndex);
 
+	//캐릭터가 InnerSphere내부로 들어와야지만 상호작용 가능하도록
+	bool bPlayerInRange = false;
+
 	//인벤토리에서 아이템 크기
 	FIntPoint Dimensions;
 
@@ -90,7 +94,7 @@ public:
 	// 실제 로드된 데이터
 	FFPSItemData ItemData;
 
-	virtual void Interact(AActor* Interactor) override;
+	virtual void Interact_Implementation(APlayerCharacter* Player) override;
 
 	FIntPoint GetDimensions() const;
 
