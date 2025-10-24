@@ -59,6 +59,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* InventoryAction;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* InteractAction;
+
 	UPROPERTY(EditAnywhere, Category = "UI")
 	TSubclassOf<UUserWidget> InventoryWidgetClass;
 	UUserWidget* InventoryWidget;
@@ -108,12 +111,16 @@ protected:
 
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void StopSprint();
-	
+
 	UFUNCTION(BlueprintCallable, Category = "Input")
-	void ToggleInventory();
+	void Interact();
+	
 
 public:
 	void AttachmentWeaponMeshes(AWeapon* Weapon);
+
+	UFUNCTION(BlueprintCallable, Category = "Input")
+	void ToggleInventory();
 
 public:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "Weapon")
@@ -146,14 +153,8 @@ protected:
 
 	virtual void Tick(float DeltaTime) override;
 
-	//아이템 테스트 용. 추후 변경 예정
-	UFUNCTION()
-	void OnBeginOverlap(
-		UPrimitiveComponent* HitComp,
-		AActor* OtherActor,
-		UPrimitiveComponent* OtherComp,
-		int32 OtherBodyIndex,
-		bool bFromSweep,
-		const FHitResult& SweepResult);
+	bool bCanInteract = true;
+
+	FTimerHandle TimerHandle_InteractDelay;
 
 };

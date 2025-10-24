@@ -1,4 +1,7 @@
 #include "FPSItemBase.h"
+#include "PlayerCharacter.h"
+#include "InventoryComponent.h"
+#include "InventoryGridWidget.h"
 #include "Components/SphereComponent.h"
 #include "Components/BillboardComponent.h"
 
@@ -15,16 +18,17 @@ AFPSItemBase::AFPSItemBase()
 
     OuterSphere = CreateDefaultSubobject<USphereComponent>(TEXT("OuterSphere"));
     OuterSphere->SetupAttachment(Scene);
-    OuterSphere->SetSphereRadius(300.f);
+    OuterSphere->SetSphereRadius(400.f);
     OuterSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     OuterSphere->SetCollisionResponseToAllChannels(ECR_Ignore);
     OuterSphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 
     InnerSphere = CreateDefaultSubobject<USphereComponent>(TEXT("InnerSphere"));
     InnerSphere->SetupAttachment(Scene);
-    InnerSphere->SetSphereRadius(100.f);
+    InnerSphere->SetSphereRadius(200.f);
     InnerSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     InnerSphere->SetCollisionResponseToAllChannels(ECR_Ignore);
+    InnerSphere->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block); // linetrace 감지용
     InnerSphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 
     OuterIcon = CreateDefaultSubobject<UBillboardComponent>(TEXT("OuterIcon"));
@@ -75,6 +79,8 @@ void AFPSItemBase::OnInnerSphereOverlapBegin(UPrimitiveComponent* OverlappedComp
 {
     if (OtherActor && OtherActor != this)
     {
+        bPlayerInRange = true;
+        
         OuterIcon->SetHiddenInGame(true);
         OuterIcon->SetVisibility(false);
 
@@ -87,6 +93,8 @@ void AFPSItemBase::OnInnerSphereOverlapEnd(UPrimitiveComponent* OverlappedComp, 
 {
     if (OtherActor && OtherActor != this)
     {
+        bPlayerInRange = false;
+        
         // InnerSphere에서 나왔지만 OuterSphere에는 여전히 있는지 확인
         if (OuterSphere->IsOverlappingActor(OtherActor))
         {
@@ -135,9 +143,19 @@ void AFPSItemBase::PostInitializeComponents()
 }
 
 
-void AFPSItemBase::Interact(AActor* Interactor)
+void AFPSItemBase::Interact_Implementation(APlayerCharacter* Player)
 {
-    //각 아이템에서 구현
+    if (!bPlayerInRange) return;
+
+    if (Player && Player->InventoryComponent)
+    {
+        Player->InventoryComponent->InventoryGridWidgetRef->Dropped = false;
+
+        if (Player->InventoryComponent->TryAddItem(this))
+        {
+            Destroy();
+        }
+    }
 }
 
 FIntPoint AFPSItemBase::GetDimensions() const
