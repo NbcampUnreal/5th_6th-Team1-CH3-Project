@@ -7,7 +7,6 @@ public class TeamProject_Team_1 : ModuleRules
 	public TeamProject_Team_1(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-	
 
 		PublicDependencyModuleNames.AddRange(new string[] { 
 			"Core", 
@@ -18,9 +17,10 @@ public class TeamProject_Team_1 : ModuleRules
 			"UMG",
 			"AIModule",
 			"NavigationSystem",
-			"GameplayTasks"
+			"GameplayTasks",
+			"Slate",
+			"SlateCore" 
 		});
-
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 	}
