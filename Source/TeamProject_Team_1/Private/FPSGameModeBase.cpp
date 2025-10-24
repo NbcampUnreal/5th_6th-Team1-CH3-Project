@@ -3,8 +3,10 @@
 
 #include "FPSGameModeBase.h"
 #include "FPSPlayerController.h"
+#include "PlayerCharacter.h"
 
 AFPSGameModeBase::AFPSGameModeBase()
 {
 	PlayerControllerClass = AFPSPlayerController::StaticClass();
+	DefaultPawnClass = APlayerCharacter::StaticClass();
 }

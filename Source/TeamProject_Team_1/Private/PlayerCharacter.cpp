@@ -10,7 +10,10 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Perception/AIPerceptionStimuliSourceComponent.h"
 #include "Weapon.h"
+#include "TimerManager.h"
+#include "Perception/AISense_Sight.h"
 #include "Kismet/GameplayStatics.h"
 #include "Blueprint/UserWidget.h"
 #include "InventoryComponent.h"
@@ -53,6 +56,8 @@ APlayerCharacter::APlayerCharacter():
 	
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
+
+	StimuliSource = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("Stimuli Source"));
 	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
 }
 
@@ -72,13 +77,13 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 			EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::LookInput);
 
-			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Started, this, &APlayerCharacter::DoStartFiring);
+			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Triggered, this, &APlayerCharacter::DoStartFiring);
 			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Completed, this, &APlayerCharacter::DoStopFiring);
 
 			EnhancedInputComponent->BindAction(AimAction, ETriggerEvent::Started, this, &APlayerCharacter::DoStartAiming);
 			EnhancedInputComponent->BindAction(AimAction, ETriggerEvent::Completed, this, &APlayerCharacter::DoStopAiming);
 
-			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &APlayerCharacter::StartSprint);
+			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Triggered, this, &APlayerCharacter::StartSprint);
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopSprint);
 
 			EnhancedInputComponent->BindAction(InventoryAction, ETriggerEvent::Started, this, &APlayerCharacter::ToggleInventory);
@@ -95,10 +100,17 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 void APlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
 	if (WeaponClass)
 	{
 		AWeapon* SpawnedWeapon = GetWorld()->SpawnActor<AWeapon>(WeaponClass);
 		AttachmentWeaponMeshes(SpawnedWeapon);
+	}
+
+	if (StimuliSource)
+	{
+		StimuliSource->RegisterForSense(TSubclassOf<UAISense_Sight>());
+		StimuliSource->RegisterWithPerceptionSystem();
 	}
 
 	GetPlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
@@ -119,18 +131,6 @@ void APlayerCharacter::BeginPlay()
 void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (IsSprint&&!GetCharacterMovement()->IsFalling())
-	{
-		CurrentStamina = FMath::Clamp(CurrentStamina - 20 * DeltaTime, 0.f, MaxStamina);
-		if (CurrentStamina <= 0)
-		{
-			StopSprint();
-		}
-	}
-	else
-	{
-		CurrentStamina = FMath::Clamp(CurrentStamina + 30 * DeltaTime, 0.f, MaxStamina);
-	}
 }
 
 void APlayerCharacter::DoAim(float Yaw, float Pitch)
@@ -155,9 +155,37 @@ void APlayerCharacter::DoJumpStart()
 {
 	if (CurrentStamina <= 10) return;
 
-	CurrentStamina -= 30.f;
-	
+	CurrentStamina = FMath::Clamp(CurrentStamina - JumpStaminaValue, 0.f, 100.f);
+	GetWorld()->GetTimerManager().ClearTimer(StaminaChange);
 	Jump();
+}
+
+void APlayerCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+
+	if (IsSprint)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(StaminaChange);
+		GetWorld()->GetTimerManager().SetTimer(
+			StaminaChange,
+			this,
+			&APlayerCharacter::ReduceStamina,
+			0.2f,
+			true
+		);
+	}
+	else
+	{
+		GetWorld()->GetTimerManager().ClearTimer(StaminaChange);
+		GetWorld()->GetTimerManager().SetTimer(
+			StaminaChange,
+			this,
+			&APlayerCharacter::RestoreStamina,
+			0.2f,
+			true
+		);
+	}
 }
 
 void APlayerCharacter::DoJumpEnd()
@@ -191,20 +219,34 @@ void APlayerCharacter::DoStopFiring()
 void APlayerCharacter::DoStartAiming()
 {
 	IsAiming = true;
+	StopSprint();
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * AimSpeedMultiplyer;
 }
 
 void APlayerCharacter::DoStopAiming()
 {
 	IsAiming = false;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
 void APlayerCharacter::StartSprint()
 {
-	if (IsSprint && CurrentStamina <= 0) return;
+	if (IsSprint || CurrentStamina <= 0 || IsAiming) return;
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * WalkMultiplyer;
 	
 	IsSprint = true;
+
+	if (!GetCharacterMovement()->IsFalling()) {
+
+		GetWorld()->GetTimerManager().SetTimer(
+			StaminaChange,
+			this,
+			&APlayerCharacter::ReduceStamina,
+			0.2f,
+			true
+		);
+	}
 }
 
 void APlayerCharacter::StopSprint()
@@ -214,6 +256,35 @@ void APlayerCharacter::StopSprint()
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	IsSprint = false;
+
+	if (!GetCharacterMovement()->IsFalling()) {
+		GetWorld()->GetTimerManager().ClearTimer(StaminaChange);
+		GetWorld()->GetTimerManager().SetTimer(
+			StaminaChange,
+			this,
+			&APlayerCharacter::RestoreStamina,
+			0.2f,
+			true
+		);
+	}
+	
+}
+
+void APlayerCharacter::ReduceStamina()
+{
+	if (IsSprint && !GetCharacterMovement()->IsFalling())
+	{
+		CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue, 0.f, MaxStamina);
+		if (CurrentStamina <= 0)
+		{
+			StopSprint();
+		}
+	}
+}
+
+void APlayerCharacter::RestoreStamina()
+{	
+	CurrentStamina = FMath::Clamp(CurrentStamina + RestoreStaminaValue, 0.f, MaxStamina);	
 }
 
 void APlayerCharacter::Interact()

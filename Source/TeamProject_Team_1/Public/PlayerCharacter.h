@@ -7,12 +7,15 @@
 #include "PlayerCharacter.generated.h"
 
 
+
 class AWeapon;
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
+class UAIPerceptionStimuliSourceComponent;
 struct FInputActionValue;
 class UInventoryComponent;
+
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API APlayerCharacter : public ACharacterBase
@@ -75,6 +78,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Weapons")
 	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
+	UAIPerceptionStimuliSourceComponent* StimuliSource;
+
 protected:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void DoAim(float Yaw, float Pitch);
@@ -112,6 +118,15 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void StopSprint();
 
+	UFUNCTION(BlueprintCallable, Category = "State")
+	void ReduceStamina();
+
+	UFUNCTION(BlueprintCallable, Category = "State")
+	void RestoreStamina();
+
+	UFUNCTION(BlueprintCallable, Category = "State")
+	void Landed(const FHitResult& Hit);
+
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void Interact();
 	
@@ -136,16 +151,25 @@ protected:
 	bool IsSprint = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	float WalkSpeed = 400.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	float WalkMultiplyer = 2.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float MaxStamina = 100.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float CurrentStamina = MaxStamina;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float ReduceStaminaValue = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float RestoreStaminaValue = 2.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float JumpStaminaValue = 30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float AimSpeedMultiplyer = 0.5f;
+
+	FTimerHandle StaminaChange;
+
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
