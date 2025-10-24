@@ -4,10 +4,48 @@
 #include "EnemyAIController.h"
 #include "NavigationSystem.h"
 #include "TimerManager.h"
+#include "Perception/AIPerceptionTypes.h"
+#include "Perception/AIPerceptionComponent.h"
+#include "Perception/AISenseConfig_Sight.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "PlayerCharacter.h"
+#include "Kismet/GameplayStatics.h"
+#include "BehaviorTree/BehaviorTree.h"
 
 AEnemyAIController::AEnemyAIController()
 {
+	AIPerception = CreateDefaultSubobject<UAIPerceptionComponent>(TEXT("AI Perception"));
+	SetPerceptionComponent(*AIPerception);
 
+	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("SightConfig"));
+	SightConfig->SightRadius = SightRadius;
+	SightConfig->LoseSightRadius = LoseSightRadius;
+	SightConfig->PeripheralVisionAngleDegrees = VisionAngle;
+	SightConfig->SetMaxAge(5.f);
+
+	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
+	SightConfig->DetectionByAffiliation.bDetectFriendlies = true;
+	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
+
+	AIPerception->ConfigureSense(*SightConfig);
+	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation());
+
+	//Blackboard
+	BlackboardComp = CreateDefaultSubobject<UBlackboardComponent>(TEXT("Blackboard"));
+
+}
+
+void AEnemyAIController::StartBehaviorTree()
+{
+	if (BehaviorTreeAsset)
+	{
+		RunBehaviorTree(BehaviorTreeAsset);
+	}
+}
+
+UBlackboardComponent* AEnemyAIController::GetBlackboardComp() const
+{
+	return BlackboardComp;
 }
 
 void AEnemyAIController::OnPossess(APawn* InPawn)
@@ -24,34 +62,41 @@ void AEnemyAIController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	GetWorldTimerManager().SetTimer(
-		RandomMoveTimer,
-		this,
-		&AEnemyAIController::MoveToRandomLocation,
-		3.0f,
-		true,
-		1.0f
-	);
+	if (BlackboardComp)
+	{
+		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
+		BlackboardComp->SetValueAsBool(TEXT("IsInvetigating"), false);
+
+		StartBehaviorTree();
+	}
+
+	if (AIPerception)
+	{
+		AIPerception->OnTargetPerceptionUpdated.AddDynamic(
+			this,
+			&AEnemyAIController::OnPerceptionUpdated
+		);
+	}
 }
 
-void AEnemyAIController::MoveToRandomLocation()
+void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
-	APawn* EnemyPawn = GetPawn();
-	if (!EnemyPawn) return;
+	
+	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	if (!Actor && Actor != PlayerPawn) return;
 
-	UNavigationSystemV1* NavSystem = UNavigationSystemV1::GetCurrent(GetWorld());
-	if (!NavSystem) return;
+	if (!BlackboardComp) return;
 
-	FNavLocation RandomLocation;
-
-	bool bFoundLocation = NavSystem->GetRandomReachablePointInRadius(
-		EnemyPawn->GetActorLocation(),
-		MoveRadius,
-		RandomLocation
-	);
-
-	if (bFoundLocation)
+	if (Stimulus.WasSuccessfullySensed())
 	{
-		MoveToLocation(RandomLocation.Location);
+		BlackboardComp->SetValueAsObject(TEXT("TargetActor"), Actor);
+		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), true);
+		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
+	}
+	else
+	{
+		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
+		BlackboardComp->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation());
+		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), true);
 	}
 }

@@ -4,6 +4,7 @@
 #include "EnemySoldier.h"
 #include "EnemyAIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Perception/AIPerceptionTypes.h"
 
 AEnemySoldier::AEnemySoldier()
 {
@@ -12,6 +13,8 @@ AEnemySoldier::AEnemySoldier()
 
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+
 }
 
 void AEnemySoldier::Attack()
@@ -32,3 +35,4 @@ void AEnemySoldier::BeginPlay()
 	
 	UE_LOG(LogTemp, Warning, TEXT("AI Character Spawn"));
 }
+

@@ -6,19 +6,20 @@
 #include "CharacterBase.h"
 #include "EnemyBase.generated.h"
 
+
+
 UCLASS(Abstract)
 class TEAMPROJECT_TEAM_1_API AEnemyBase : public ACharacterBase
 {
 	GENERATED_BODY()
-	
-protected:
+public:
 	AEnemyBase();
+
+protected:
 
 	virtual void Attack();
 	virtual void Move();
 	virtual void TakeDamage(float damage);
 	virtual ~AEnemyBase() = default;
-
-	float WalkSpeed;
 
 };

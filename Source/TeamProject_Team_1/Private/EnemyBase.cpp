@@ -20,3 +20,6 @@ void AEnemyBase::Move()
 void AEnemyBase::TakeDamage(float damage)
 {
 }
+
+
+

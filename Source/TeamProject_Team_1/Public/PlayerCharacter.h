@@ -7,11 +7,14 @@
 #include "PlayerCharacter.generated.h"
 
 
+
 class AWeapon;
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
+class UAIPerceptionStimuliSourceComponent;
 struct FInputActionValue;
+
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API APlayerCharacter : public ACharacterBase
@@ -53,6 +56,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Weapons")
 	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
+	UAIPerceptionStimuliSourceComponent* StimuliSource;
+
 protected:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void DoAim(float Yaw, float Pitch);
@@ -93,8 +99,12 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "State")
 	void ReduceStamina();
 
-	UFUNCTION(BlueprintCallable, Category = "Input")
+	UFUNCTION(BlueprintCallable, Category = "State")
 	void RestoreStamina();
+
+	UFUNCTION(BlueprintCallable, Category = "State")
+	void Landed(const FHitResult& Hit);
+
 	
 public:
 	void AttachmentWeaponMeshes(AWeapon* Weapon);
@@ -124,6 +134,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float JumpStaminaValue = 30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float AimSpeedMultiplyer = 0.5f;
 
 	FTimerHandle StaminaChange;
 
