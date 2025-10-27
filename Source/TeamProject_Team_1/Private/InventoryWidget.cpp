@@ -1,7 +1,14 @@
 #include "InventoryWidget.h"
 #include "PlayerCharacter.h"
+#include "InventoryComponent.h"
+#include "InventoryGridWidget.h"
+#include "ItemWidget.h"
 #include "FPSItemBase.h"
+#include "FPSPlayerController.h"
 #include "Blueprint/DragDropOperation.h"
+#include "Components/TextBlock.h"
+#include "Components/ProgressBar.h"
+#include "Components/VerticalBox.h"
 #include "Kismet/GameplayStatics.h"
 
 void UInventoryWidget::NativeConstruct()
@@ -9,6 +16,8 @@ void UInventoryWidget::NativeConstruct()
 	Super::NativeConstruct();
 
 	CharacterRef = Cast<APlayerCharacter>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
+	CharacterRef->InventoryComponent->SetInventoryWidget(this);
+	UpdateWeightUI();
 }
 
 FReply UInventoryWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
@@ -20,14 +29,21 @@ bool UInventoryWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDrop
 {
 	if (InOperation->Payload)
 	{
-		FVector SpawnLocation;
 		FRotator SpawnRotation = CharacterRef->GetActorRotation();
 
 		UWorld* World = CharacterRef ? CharacterRef->GetWorld() : GetWorld();
 		if (!World) return false;
 
-		FVector Start = CharacterRef->GetActorLocation() + CharacterRef->GetActorForwardVector() * 250.f; //캐릭터 앞
-		FVector End = Start - FVector(0.f, 0.f, 500.f);
+		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(CharacterRef->GetController());
+		if (!PlayerController) return false;
+
+		FRotator HorizontalRotation(0.f, PlayerController->GetControlRotation().Yaw, 0.f);
+
+		FVector Forward = CharacterRef->GetActorForwardVector();
+		FVector StartLocation = CharacterRef->GetActorLocation() + Forward * 300.f;
+		FVector SpawnLocation = StartLocation;
+
+		FVector End = StartLocation - FVector(0.f, 0.f, 500.f);
 
 		FHitResult HitResult;
 		FCollisionQueryParams Params;
@@ -35,7 +51,7 @@ bool UInventoryWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDrop
 
 		bool bHit = World->LineTraceSingleByChannel(
 			HitResult,
-			Start,
+			StartLocation,
 			End,
 			ECC_Visibility,
 			Params
@@ -43,56 +59,75 @@ bool UInventoryWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDrop
 
 		if (bHit)
 		{
-			SpawnLocation = HitResult.Location + FVector(0.f, 0.f, 10.f);
-		}
-		else
-		{
-			SpawnLocation = Start; // 바닥이 없으면 그냥 앞에 스폰
+			SpawnLocation = HitResult.Location + FVector(0.f, 0.f, 5.f);
 		}
 
-		const float SearchRadius = 50.f;     // 검사 반경 (아이템 크기에 따라 조정)
-		const int32 MaxAttempts = 10;        // 시도 횟수 제한
-		int32 Attempt = 0;
-
-		bool bFoundSpot = false;
-
-		for (int32 i = 0; i < MaxAttempts; i++)
-		{
-			bool bOverlapping = World->OverlapBlockingTestByChannel(
-				SpawnLocation,
-				FQuat::Identity,
-				ECC_WorldDynamic,
-				FCollisionShape::MakeSphere(SearchRadius),
-				Params
-			);
-
-			if (!bOverlapping)
-			{
-				bFoundSpot = true;
-				break;
-			}
-
-			// 랜덤한 방향으로 조금 이동
-			float Angle = FMath::RandRange(0.f, 2 * PI);
-			FVector Offset(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
-			SpawnLocation += Offset * (SearchRadius * 2.f + 10.f);
-		}
+		float RandomAngle = FMath::RandRange(0.f, 2 * PI);
+		float RandomDistance = FMath::RandRange(0.f, 100.f);
+		FVector Offset(FMath::Cos(RandomAngle) * RandomDistance, FMath::Sin(RandomAngle) * RandomDistance, 0.f);
+		FVector RotatedOffset = HorizontalRotation.RotateVector(Offset);
+		SpawnLocation += RotatedOffset;
 
 		FActorSpawnParameters SpawnParams;
 		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 		
 		SpawnedItem = World->SpawnActor<AFPSItemBase>(InOperation->Payload->GetClass(), SpawnLocation, SpawnRotation, SpawnParams);
 
-		if (SpawnedItem)
-		{
-			UE_LOG(LogTemp, Log, TEXT("Spawned %s at %s"), *SpawnedItem->GetName(), *SpawnLocation.ToString());
-			return true;
-		}
+		Vertical_ItemData->SetVisibility(ESlateVisibility::Hidden);
 
 		return true;
 	}
 	else
 	{
 		return false;
+	}
+}
+
+void UInventoryWidget::HandleItemClicked(AFPSItemBase* ClickedItem)
+{
+	if (!ClickedItem) return;
+
+	UInventoryGridWidget* Grid = CharacterRef->InventoryComponent->InventoryGridWidgetRef;
+
+	for (int32 i = 0; i < Grid->GridCanvas->GetChildrenCount(); ++i)
+	{
+		if (UItemWidget* IW = Cast<UItemWidget>(Grid->GridCanvas->GetChildAt(i)))
+		{
+			IW->SetSelected(IW->Item == ClickedItem);
+		}
+	}
+
+	Vertical_ItemData->SetVisibility(ESlateVisibility::Visible);
+
+	Text_ItemID->SetText(FText::FromName(ClickedItem->ItemData.ItemID));
+	Text_ItemDescription->SetText(ClickedItem->ItemData.Description);
+	Text_Price->SetText(FText::Format(FText::FromString(TEXT("Price: {0}")), FText::AsNumber(ClickedItem->ItemData.Price)));
+	Text_ItemWeight->SetText(FText::Format(FText::FromString(TEXT("Weight: {0}Kg")), FText::AsNumber(ClickedItem->ItemData.Weight)));
+}
+
+void UInventoryWidget::UpdateWeightUI()
+{
+	float CurrentWeight = CharacterRef->InventoryComponent->CurrentWeight;
+	float MaxWeight = CharacterRef->InventoryComponent->MaxWeight;
+	float Ratio = CurrentWeight / MaxWeight;
+
+	FNumberFormattingOptions NumberFormat;
+	NumberFormat.MaximumFractionalDigits = 1; //소수점 첫째자리까지
+	NumberFormat.MinimumFractionalDigits = 1;
+
+	Text_CurrentWeight->SetText(FText::Format(FText::FromString(TEXT("{0}/{1}Kg")), FText::AsNumber(CurrentWeight, &NumberFormat), FText::AsNumber(MaxWeight, &NumberFormat)));
+	ProgressBar_Weight->SetPercent(Ratio);
+
+	if (Ratio >= 0.8f)
+	{
+		ProgressBar_Weight->SetFillColorAndOpacity(FLinearColor::Red);
+	}
+	else if (Ratio >= 0.3f)
+	{
+		ProgressBar_Weight->SetFillColorAndOpacity(FLinearColor::Yellow);
+	}
+	else
+	{
+		ProgressBar_Weight->SetFillColorAndOpacity(FLinearColor::Green);
 	}
 }

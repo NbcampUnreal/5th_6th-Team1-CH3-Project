@@ -13,8 +13,10 @@ class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
 class UAIPerceptionStimuliSourceComponent;
-struct FInputActionValue;
 class UInventoryComponent;
+class UItemWidget;
+class UInventoryWidget;
+struct FInputActionValue;
 
 
 UCLASS()
@@ -38,7 +40,8 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "UI")
 	TSubclassOf<UUserWidget> ItemWidgetClass;
-	UUserWidget* ItemWidget;
+	UItemWidget* ItemWidget;
+	UInventoryWidget* InventoryWidget;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
@@ -67,10 +70,8 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "UI")
 	TSubclassOf<UUserWidget> InventoryWidgetClass;
-	UUserWidget* InventoryWidget;
 
 	APlayerController* GetPlayerController;
-
 
 	UPROPERTY(EditAnywhere, Category = "Weapons")
 	FName FirstPersonWeaponSocket = FName("HandGrip_R");
@@ -81,7 +82,6 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
 	UAIPerceptionStimuliSourceComponent* StimuliSource;
 
-protected:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void DoAim(float Yaw, float Pitch);
 
@@ -129,7 +129,6 @@ protected:
 
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void Interact();
-	
 
 public:
 	void AttachmentWeaponMeshes(AWeapon* Weapon);
@@ -137,7 +136,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void ToggleInventory();
 
-public:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "Weapon")
 	TSubclassOf<AWeapon> WeaponClass;
 

@@ -6,6 +6,7 @@
 
 class AFPSItemBase;
 class UInventoryGridWidget;
+class UInventoryWidget;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class TEAMPROJECT_TEAM_1_API UInventoryComponent : public UActorComponent
@@ -23,6 +24,9 @@ public:
 	int32 Rows;
 	UPROPERTY(EditAnywhere, Category = "Inventory Size")
 	float TileSize;
+	UPROPERTY(EditAnywhere, Category = "Inventory Size")
+	float MaxWeight = 5.f;
+	float CurrentWeight = 0.f;
 
 	//item data
 	TArray<AFPSItemBase*> Items;
@@ -43,14 +47,18 @@ public:
 	bool AddedItem = false;
 
 	UInventoryGridWidget* InventoryGridWidgetRef;
+	UInventoryWidget* InventoryWidgetRef;
 
 	TMap<AFPSItemBase*, FIntPoint> GetAllItems();
 
-	void SetInventoryGridWidget(UInventoryGridWidget* GridWidgetRef);
+	void SetInventoryGridWidget(UInventoryGridWidget* GridWidget);
+	void SetInventoryWidget(UInventoryWidget* InventoryWidget);
+
+	void IncreaseWeight(float ItemWeight);
+	void DecreaseWeight(float ItemWeight);
 
 	void RemoveItem(AFPSItemBase* ItemToRemove);
 
-	//아이템 추가 혹은 삭제시 불러올 새로고침 함수
 	void RefreshAllItems();
 protected:
 	// Called when the game starts

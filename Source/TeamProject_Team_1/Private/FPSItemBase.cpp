@@ -2,6 +2,7 @@
 #include "PlayerCharacter.h"
 #include "InventoryComponent.h"
 #include "InventoryGridWidget.h"
+#include "InventoryWidget.h"
 #include "Components/SphereComponent.h"
 #include "Components/BillboardComponent.h"
 
@@ -14,7 +15,7 @@ AFPSItemBase::AFPSItemBase()
 	
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
 	Mesh->SetupAttachment(Scene);
-	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetCollisionProfileName(TEXT("BlockAll"));
 
     OuterSphere = CreateDefaultSubobject<USphereComponent>(TEXT("OuterSphere"));
     OuterSphere->SetupAttachment(Scene);
@@ -28,7 +29,6 @@ AFPSItemBase::AFPSItemBase()
     InnerSphere->SetSphereRadius(200.f);
     InnerSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     InnerSphere->SetCollisionResponseToAllChannels(ECR_Ignore);
-    InnerSphere->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block); // linetrace °¨Áö¿ë
     InnerSphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 
     OuterIcon = CreateDefaultSubobject<UBillboardComponent>(TEXT("OuterIcon"));

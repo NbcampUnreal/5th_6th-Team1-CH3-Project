@@ -6,6 +6,7 @@
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "PlayerCharacter.h"
 #include "FPSItemBase.h"
+#include "FPSPlayerController.h"
 
 //inventory UI resize
 void UInventoryGridWidget::NativeConstruct()
@@ -143,6 +144,7 @@ bool UInventoryGridWidget::NativeOnDrop(const FGeometry& InGeometry, const FDrag
 		{
 			InventoryComponent->RefreshAllItems();
 			InventoryComponent->AddItemAt(DroppedItem, InventoryComponent->TileToIndex(DraggedItemTopLeftTile));
+			InventoryComponent->IncreaseWeight(DroppedItem->ItemData.Weight);
 		}
 		else
 		{
@@ -151,14 +153,21 @@ bool UInventoryGridWidget::NativeOnDrop(const FGeometry& InGeometry, const FDrag
 			{
 				if (InOperation->Payload)
 				{
-					FVector SpawnLocation;
 					FRotator SpawnRotation = CharacterRef->GetActorRotation();
 
 					UWorld* World = CharacterRef ? CharacterRef->GetWorld() : GetWorld();
 					if (!World) return false;
 
-					FVector Start = CharacterRef->GetActorLocation() + CharacterRef->GetActorForwardVector() * 700.f; //캐릭터 앞
-					FVector End = Start - FVector(0.f, 0.f, 500.f);
+					AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(CharacterRef->GetController());
+					if (!PlayerController) return false;
+
+					FRotator HorizontalRotation(0.f, PlayerController->GetControlRotation().Yaw, 0.f);
+					
+					FVector Forward = CharacterRef->GetActorForwardVector();
+					FVector StartLocation = CharacterRef->GetActorLocation() + Forward * 300.f;
+					FVector SpawnLocation = StartLocation;
+
+					FVector End = StartLocation - FVector(0.f, 0.f, 500.f);
 
 					FHitResult HitResult;
 					FCollisionQueryParams Params;
@@ -166,7 +175,7 @@ bool UInventoryGridWidget::NativeOnDrop(const FGeometry& InGeometry, const FDrag
 
 					bool bHit = World->LineTraceSingleByChannel(
 						HitResult,
-						Start,
+						StartLocation,
 						End,
 						ECC_Visibility,
 						Params
@@ -174,40 +183,14 @@ bool UInventoryGridWidget::NativeOnDrop(const FGeometry& InGeometry, const FDrag
 
 					if (bHit)
 					{
-						SpawnLocation = HitResult.Location + FVector(0.f, 0.f, 10.f);
-					}
-					else
-					{
-						SpawnLocation = Start; // 바닥이 없으면 그냥 앞에 스폰
+						SpawnLocation = HitResult.Location + FVector(0.f, 0.f, 5.f);
 					}
 
-					const float SearchRadius = 50.f;     // 검사 반경 (아이템 크기에 따라 조정)
-					const int32 MaxAttempts = 10;        // 시도 횟수 제한
-					int32 Attempt = 0;
-
-					bool bFoundSpot = false;
-
-					for (int32 i = 0; i < MaxAttempts; i++)
-					{
-						bool bOverlapping = World->OverlapBlockingTestByChannel(
-							SpawnLocation,
-							FQuat::Identity,
-							ECC_WorldDynamic,
-							FCollisionShape::MakeSphere(SearchRadius),
-							Params
-						);
-
-						if (!bOverlapping)
-						{
-							bFoundSpot = true;
-							break;
-						}
-
-						// 랜덤한 방향으로 조금 이동
-						float Angle = FMath::RandRange(0.f, 2 * PI);
-						FVector Offset(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
-						SpawnLocation += Offset * (SearchRadius * 2.f + 10.f);
-					}
+					float RandomAngle = FMath::RandRange(0.f, 2 * PI);
+					float RandomDistance = FMath::RandRange(0.f, 100.f);
+					FVector Offset(FMath::Cos(RandomAngle) * RandomDistance, FMath::Sin(RandomAngle) * RandomDistance, 0.f);
+					FVector RotatedOffset = HorizontalRotation.RotateVector(Offset);
+					SpawnLocation += RotatedOffset;
 
 					FActorSpawnParameters SpawnParams;
 					SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
@@ -361,11 +344,18 @@ void UInventoryGridWidget::Refresh()
 	
 	if (CharacterRef->ItemWidgetClass)
 	{
-		CharacterRef->ItemWidget = CreateWidget(GetWorld(), CharacterRef->ItemWidgetClass);
+		CharacterRef->ItemWidget = CreateWidget<UItemWidget>(GetWorld(), CharacterRef->ItemWidgetClass);
 
 		for (AFPSItemBase* AddedItem: Keys)
 		{
 			CharacterRef->ItemWidget->SetOwningPlayer(GetOwningPlayer());
+
+			UInventoryWidget* IWTarget = Cast<UInventoryWidget>(CharacterRef->InventoryWidget);
+			if (IWTarget)
+			{
+				CharacterRef->ItemWidget->OnItemClicked.RemoveDynamic(IWTarget, &UInventoryWidget::HandleItemClicked);
+				CharacterRef->ItemWidget->OnItemClicked.AddDynamic(IWTarget, &UInventoryWidget::HandleItemClicked);
+			}
 
 			int32 X = InventoryComponent->GetAllItems()[AddedItem].X * InventoryComponent->TileSize;
 			int32 Y = InventoryComponent->GetAllItems()[AddedItem].Y * InventoryComponent->TileSize;

@@ -1,6 +1,7 @@
 #include "InventoryComponent.h"
 #include "FPSItemBase.h"
 #include "InventoryGridWidget.h"
+#include "InventoryWidget.h"
 
 
 UInventoryComponent::UInventoryComponent()
@@ -39,6 +40,7 @@ bool UInventoryComponent::TryAddItem(AFPSItemBase* ItemToAdd)
 			if (IsRoomAvailable(ItemToAdd, i))
 			{
 				AddItemAt(ItemToAdd, i);
+				IncreaseWeight(ItemToAdd->ItemData.Weight);
 				return true;
 			}
 		}
@@ -48,6 +50,7 @@ bool UInventoryComponent::TryAddItem(AFPSItemBase* ItemToAdd)
 			if (IsRoomAvailable(ItemToAdd, i))
 			{
 				AddItemAt(ItemToAdd, i);
+				IncreaseWeight(ItemToAdd->ItemData.Weight);
 				return true;
 			}
 		}
@@ -105,7 +108,7 @@ bool UInventoryComponent::IsTileValid(FIntPoint Tile)
 	}
 }
 
-//index가 아이템 배열에 있는지 확인
+//아이템이 인벤토리 배열 내부에 들어갈 수 있는지
 bool UInventoryComponent::GetResultAtIndex(int32 Index)
 {
 	if (Items.IsValidIndex(Index))
@@ -172,9 +175,34 @@ TMap<AFPSItemBase*, FIntPoint> UInventoryComponent::GetAllItems()
 	return AllItems;
 }
 
-void UInventoryComponent::SetInventoryGridWidget(UInventoryGridWidget* GridWidgetRef)
+void UInventoryComponent::SetInventoryGridWidget(UInventoryGridWidget* GridWidget)
 {
-	InventoryGridWidgetRef = GridWidgetRef;
+	InventoryGridWidgetRef = GridWidget;
+}
+
+void UInventoryComponent::SetInventoryWidget(UInventoryWidget* InventoryWidget)
+{
+	InventoryWidgetRef = InventoryWidget;
+}
+
+void UInventoryComponent::IncreaseWeight(float ItemWeight)
+{
+	CurrentWeight += ItemWeight;
+
+	if (InventoryWidgetRef)
+	{
+		InventoryWidgetRef->UpdateWeightUI();
+	}
+}
+
+void UInventoryComponent::DecreaseWeight(float ItemWeight)
+{
+	CurrentWeight = FMath::Max(0.f, CurrentWeight - ItemWeight);
+
+	if (InventoryWidgetRef)
+	{
+		InventoryWidgetRef->UpdateWeightUI();
+	}
 }
 
 void UInventoryComponent::RemoveItem(AFPSItemBase* ItemToRemove)
@@ -188,6 +216,7 @@ void UInventoryComponent::RemoveItem(AFPSItemBase* ItemToRemove)
 				Items[i] = nullptr;
 			}
 		}
+		DecreaseWeight(ItemToRemove->ItemData.Weight);
 	}
 }
 
