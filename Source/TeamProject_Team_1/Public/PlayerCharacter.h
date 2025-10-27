@@ -168,6 +168,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float AimSpeedMultiplyer = 0.5f;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	AWeapon* CurrentWeapon;
+
 	FTimerHandle StaminaChange;
 
 
