@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -9,6 +7,9 @@
 class UCanvasPanel;
 class UBorder;
 class UBackgroundBlur;
+class UTextBlock;
+class UProgressBar;
+class UVerticalBox;
 class APlayerCharacter;
 class AFPSItemBase;
 
@@ -29,7 +30,34 @@ public:
 
 	AFPSItemBase* SpawnedItem;
 
+	UFUNCTION()
+	void HandleItemClicked(AFPSItemBase* ClickedItem);
+
+	UPROPERTY(meta = (BindWidget))
+	UVerticalBox* Vertical_ItemData;
+
+	void UpdateWeightUI();
+
 protected:
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_ItemID;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_ItemDescription;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_Price;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_ItemWeight;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_CurrentWeight;
+
+	UPROPERTY(meta = (BindWidget))
+	UProgressBar* ProgressBar_Weight;
+
 	APlayerCharacter* CharacterRef;
 
 	virtual void NativeConstruct() override;

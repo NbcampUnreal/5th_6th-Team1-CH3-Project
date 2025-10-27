@@ -18,8 +18,7 @@ UCLASS()
 class TEAMPROJECT_TEAM_1_API UInventoryGridWidget : public UUserWidget
 {
 	GENERATED_BODY()
-
-protected:
+public:
 	//UI
 	UPROPERTY(meta = (BindWidget))
 	UCanvasPanel* Canvas;
@@ -30,6 +29,7 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UCanvasPanel* GridCanvas;
 
+protected:
 	//아이템 아이콘
 	APlayerCharacter* CharacterRef;
 	UInventoryComponent* InventoryComponent;

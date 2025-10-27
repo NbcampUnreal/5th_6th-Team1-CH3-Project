@@ -34,7 +34,6 @@ protected:
 	UPROPERTY(EditAnywhere)
 	UBillboardComponent* InnerIcon;
 
-	UPROPERTY(EditAnywhere)
 	UTexture2D* RotatedIcon;
 
 	virtual void BeginPlay() override;
