@@ -59,14 +59,28 @@ void UItemWidget::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointer
 {
 	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
 
-	BackgroundBorder->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.2f));
+	if (bIsSelected)
+	{
+		BackgroundBorder->SetBrushColor(FLinearColor(1.f, 1.f, 0.f, 0.5f));
+	}
+	else
+	{
+		BackgroundBorder->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.2f));
+	}
 }
 
 void UItemWidget::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
 {
 	Super::NativeOnMouseLeave(InMouseEvent);
 
-	BackgroundBorder->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.5f));
+	if (bIsSelected)
+	{
+		BackgroundBorder->SetBrushColor(FLinearColor(1.f, 1.f, 0.f, 0.5f));
+	}
+	else
+	{
+		BackgroundBorder->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.5f));
+	}
 }
 
 void UItemWidget::NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation)
@@ -89,5 +103,30 @@ void UItemWidget::NativeOnDragDetected(const FGeometry& InGeometry, const FPoint
 
 FReply UItemWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-	return FReply::Handled().DetectDrag(TakeWidget(), EKeys::LeftMouseButton);
+	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	{
+		if (Item && OnItemClicked.IsBound())
+		{
+			OnItemClicked.Broadcast(Item);
+		}
+		return FReply::Handled().DetectDrag(TakeWidget(), EKeys::LeftMouseButton);
+	}
+	return FReply::Unhandled();
+}
+
+void UItemWidget::SetSelected(bool bSelected)
+{
+	bIsSelected = bSelected;
+
+	if (BackgroundBorder)
+	{
+		if (bIsSelected)
+		{
+			BackgroundBorder->SetBrushColor(FLinearColor(1.f, 1.f, 0.f, 0.5f));
+		}
+		else
+		{
+			BackgroundBorder->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.5f));
+		}
+	}
 }
