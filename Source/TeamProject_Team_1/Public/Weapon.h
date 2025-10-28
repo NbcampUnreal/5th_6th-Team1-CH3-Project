@@ -66,8 +66,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	FRotator TargetRot;
 
-	
-
 	APawn* OwnerPawn;
 	APlayerController* PC;
 	float InterpSpeed = 30.f;

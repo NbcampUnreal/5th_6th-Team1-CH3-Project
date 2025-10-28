@@ -152,6 +152,10 @@ void APlayerCharacter::Tick(float DeltaTime)
 	{
 		SpeedModifier = 0.7f;
 	}
+	else
+	{
+		SpeedModifier = 1.f;
+	}
 
 	float BaseSpeed = WalkSpeed;
 
@@ -243,6 +247,7 @@ void APlayerCharacter::MoveInput(const FInputActionValue& Value)
 void APlayerCharacter::DoStartFiring()
 {
 	CurrentWeapon->StartFire();
+	PlayerControllerRef->HUDWidgetRef->PlayFireAnimation();
 }
 
 
