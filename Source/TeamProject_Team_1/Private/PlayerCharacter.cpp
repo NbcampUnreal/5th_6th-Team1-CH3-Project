@@ -79,7 +79,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 			EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::LookInput);
 
-			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Triggered, this, &APlayerCharacter::DoStartFiring);
+			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Started, this, &APlayerCharacter::DoStartFiring);
 			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Completed, this, &APlayerCharacter::DoStopFiring);
 
 			EnhancedInputComponent->BindAction(AimAction, ETriggerEvent::Started, this, &APlayerCharacter::DoStartAiming);
@@ -105,8 +105,10 @@ void APlayerCharacter::BeginPlay()
 
 	if (WeaponClass)
 	{
-		AWeapon* SpawnedWeapon = GetWorld()->SpawnActor<AWeapon>(WeaponClass);
-		AttachmentWeaponMeshes(SpawnedWeapon);
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = this;
+		CurrentWeapon = GetWorld()->SpawnActor<AWeapon>(WeaponClass,SpawnParams);
+		AttachmentWeaponMeshes(CurrentWeapon);
 	}
 
 	if (StimuliSource)
@@ -240,11 +242,14 @@ void APlayerCharacter::MoveInput(const FInputActionValue& Value)
 
 void APlayerCharacter::DoStartFiring()
 {
-	UE_LOG(LogTemp, Error, TEXT("Fire"));
+	CurrentWeapon->StartFire();
 }
+
+
 
 void APlayerCharacter::DoStopFiring()
 {
+	CurrentWeapon->StopFire();
 }
 
 void APlayerCharacter::DoStartAiming()

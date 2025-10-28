@@ -25,10 +25,6 @@ void AEnemySoldier::Move()
 {
 }
 
-void AEnemySoldier::TakeDamage(float damage)
-{
-}
-
 void AEnemySoldier::BeginPlay()
 {
 	Super::BeginPlay();

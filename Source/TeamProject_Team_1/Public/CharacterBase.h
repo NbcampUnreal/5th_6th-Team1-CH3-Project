@@ -15,7 +15,7 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
-	int32 HP=100;
+	float HP=100;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float WalkSpeed = 400.f;
@@ -24,5 +24,14 @@ public:
 	float WalkMultiplyer = 2.f;
 
 	virtual void Tick(float DeltaTime) override;
+
+	virtual float TakeDamage(
+		float DamageAmount,
+		struct FDamageEvent const& DamageEvent,
+		AController* EventInstigator,
+		AActor* DamageCauser
+	)override;
+
+	virtual void Die();
 
 };

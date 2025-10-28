@@ -4,11 +4,17 @@
 #include "Weapon.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/EngineTypes.h"
+#include "Engine/World.h"
+#include "DrawDebugHelpers.h"
+#include "Kismet/GameplayStatics.h"
+#include "PlayerCharacter.h"
+#include "GameFramework/PlayerController.h"
+#include "FPSPlayerController.h"
 
 // Sets default values
 AWeapon::AWeapon()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
@@ -33,13 +39,117 @@ AWeapon::AWeapon()
 void AWeapon::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	OwnerPawn = Cast<APawn>(GetOwner());
+	PC = Cast<APlayerController>(OwnerPawn->GetController());
 }
 
-// Called every frame
-void AWeapon::Tick(float DeltaTime)
+void AWeapon::Tick(float deltatime)
 {
-	Super::Tick(DeltaTime);
+	Super::Tick(deltatime);
 
+	if (!FMath::IsNearlyZero(CurrentRecoilPitch)) 
+	{
+		float ApplyAmount = FMath::FInterpTo(0.f, CurrentRecoilPitch,deltatime, InterpSpeed);
+		if (PC)
+		{
+			PC->AddPitchInput(-ApplyAmount);
+		}
+
+		CurrentRecoilPitch -= ApplyAmount;
+		if (FMath::IsNearlyZero(CurrentRecoilPitch))
+		{
+			CurrentRecoilPitch = 0.f;
+		}
+	}
 }
+
+void AWeapon::Fire()
+{
+	if (!OwnerPawn) return;
+	if (!PC) return;
+
+	FVector EyeLocation;
+	FRotator EyeRotation;
+
+	PC->GetPlayerViewPoint(EyeLocation, EyeRotation);
+
+	float HalfRad = FMath::DegreesToRadians(SpreadDegrees * 0.5);
+	FVector ShotDirection = FMath::VRandCone(EyeRotation.Vector(), HalfRad);
+
+	FVector TraceEnd = EyeLocation + (ShotDirection * Range);
+
+	FHitResult HitResult;
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this);
+	QueryParams.AddIgnoredActor(OwnerPawn);
+	QueryParams.bTraceComplex = true;
+
+	bool bHit = GetWorld()->LineTraceSingleByChannel(
+		HitResult,
+		EyeLocation,
+		TraceEnd,
+		ECC_Visibility,
+		QueryParams
+	);
+
+	if (bHit)
+	{
+		AActor* HitActor = HitResult.GetActor();
+		if (HitActor)
+		{
+			UGameplayStatics::ApplyPointDamage(
+				HitActor,
+				Damage,
+				ShotDirection,
+				HitResult,
+				PC,
+				this,
+				DamageType
+			);
+		}
+
+		TraceEnd = HitResult.ImpactPoint;
+
+		if (ImpactEffect)
+		{
+			UGameplayStatics::SpawnEmitterAtLocation(
+				GetWorld(),
+				ImpactEffect,
+				HitResult.ImpactPoint,
+				HitResult.ImpactNormal.Rotation()
+			);
+		}
+
+		UE_LOG(LogTemp, Error, TEXT("Hit %s"), *HitActor->GetName());
+	}
+	Applyrecoil();
+}
+
+void AWeapon::StartFire()
+{
+	Fire();
+	GetWorldTimerManager().SetTimer(
+		TimerHandle_TimeBetweenShots,
+		this,
+		&AWeapon::Fire,
+		TimeBetweensShots,
+		true
+	);
+}
+
+void AWeapon::StopFire()
+{
+	GetWorldTimerManager().ClearTimer(TimerHandle_TimeBetweenShots);
+	ContinuousShotCount = 0;
+}
+
+void AWeapon::Applyrecoil()
+{
+	
+	if (!OwnerPawn) return;	
+	if (!PC) return;
+	CurrentRecoilPitch = RecoilPitch;
+	CurrentRecoilYaw = FMath::RandRange(-RecoilYawMax, RecoilYawMax);
+}
+
 

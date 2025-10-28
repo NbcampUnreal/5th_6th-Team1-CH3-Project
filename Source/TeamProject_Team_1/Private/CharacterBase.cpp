@@ -18,4 +18,22 @@ void ACharacterBase::Tick(float DeltaTime)
 
 }
 
+float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	HP -= ActualDamage;
+
+	if (HP <= 0.f)
+	{
+		Die();
+		UE_LOG(LogTemp, Error, TEXT("%s is Dead"), *GetName());
+	}
+
+	return ActualDamage;
+}
+
+void ACharacterBase::Die()
+{
+}
+
 

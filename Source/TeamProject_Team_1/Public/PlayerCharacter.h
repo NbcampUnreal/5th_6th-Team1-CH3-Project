@@ -178,6 +178,9 @@ protected:
 	bool bCanRestoreStamina = true;
 	FTimerHandle StaminaRestoreDelayHandle;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	AWeapon* CurrentWeapon;
+
 	FTimerHandle StaminaChange;
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
