@@ -16,6 +16,7 @@ class UAIPerceptionStimuliSourceComponent;
 class UInventoryComponent;
 class UItemWidget;
 class UInventoryWidget;
+class AFPSPlayerController;
 struct FInputActionValue;
 
 
@@ -42,6 +43,12 @@ public:
 	TSubclassOf<UUserWidget> ItemWidgetClass;
 	UItemWidget* ItemWidget;
 	UInventoryWidget* InventoryWidget;
+
+	AFPSPlayerController* PlayerControllerRef;
+
+	float SpeedModifier = 1.f;
+
+	void ApplyStaminaDrain(float DeltaTime);
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
@@ -124,6 +131,8 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "State")
 	void RestoreStamina();
 
+	void HandleStamina();
+
 	UFUNCTION(BlueprintCallable, Category = "State")
 	void Landed(const FHitResult& Hit);
 
@@ -141,6 +150,12 @@ public:
 
 	AActor* ItemToAdd;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float MaxStamina = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	float CurrentStamina = MaxStamina;
+
 protected:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "State")
 	bool IsAiming = false;
@@ -149,28 +164,24 @@ protected:
 	bool IsSprint = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	float MaxStamina = 100.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	float CurrentStamina = MaxStamina;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float ReduceStaminaValue = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float RestoreStaminaValue = 2.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	float JumpStaminaValue = 30.f;
+	float JumpStaminaValue = 15.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float AimSpeedMultiplyer = 0.5f;
+
+	bool bCanRestoreStamina = true;
+	FTimerHandle StaminaRestoreDelayHandle;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
 	AWeapon* CurrentWeapon;
 
 	FTimerHandle StaminaChange;
-
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 

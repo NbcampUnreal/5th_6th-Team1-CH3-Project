@@ -9,6 +9,7 @@
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
 #include "Components/VerticalBox.h"
+#include "Components/Button.h"
 #include "Kismet/GameplayStatics.h"
 
 void UInventoryWidget::NativeConstruct()
@@ -17,6 +18,11 @@ void UInventoryWidget::NativeConstruct()
 
 	CharacterRef = Cast<APlayerCharacter>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
 	CharacterRef->InventoryComponent->SetInventoryWidget(this);
+
+	Button_Drop->OnClicked.AddDynamic(this, &UInventoryWidget::OnDropButtonClicked);
+	Button_Use->OnClicked.AddDynamic(this, &UInventoryWidget::OnUseButtonClicked);
+	Button_Sell->OnClicked.AddDynamic(this, &UInventoryWidget::OnSellButtonClicked);
+
 	UpdateWeightUI();
 }
 
@@ -83,9 +89,125 @@ bool UInventoryWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDrop
 	}
 }
 
+void UInventoryWidget::OnDropButtonClicked()
+{
+	if (!SelectedItem || !CharacterRef) return;
+
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);
+
+	Vertical_ItemData->SetVisibility(ESlateVisibility::Hidden);
+
+	AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(CharacterRef->GetController());
+	if (!PlayerController) return;
+
+	FVector Forward = CharacterRef->GetActorForwardVector();
+	FVector StartLocation = CharacterRef->GetActorLocation() + Forward * 200.f;
+
+	FHitResult HitResult;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(CharacterRef);
+	FVector End = StartLocation - FVector(0, 0, 500.f);
+	bool bHit = World->LineTraceSingleByChannel(HitResult, StartLocation, End, ECC_Visibility, Params);
+
+	FVector SpawnLocation = bHit ? HitResult.Location + FVector(0, 0, 5.f) : StartLocation;
+	FRotator SpawnRotation = CharacterRef->GetActorRotation();
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	SpawnedItem = World->SpawnActor<AFPSItemBase>(SelectedItem->GetClass(), SpawnLocation, SpawnRotation, SpawnParams);
+	if (SpawnedItem)
+	{
+		SpawnedItem->ItemData = SelectedItem->ItemData;
+	}
+
+	UInventoryGridWidget* Grid = CharacterRef->InventoryComponent->InventoryGridWidgetRef;
+	if (Grid)
+	{
+		for (int32 i = 0; i < Grid->GridCanvas->GetChildrenCount(); ++i)
+		{
+			if (UItemWidget* IW = Cast<UItemWidget>(Grid->GridCanvas->GetChildAt(i)))
+			{
+				if (IW->Item == SelectedItem)
+				{
+					IW->RemoveFromParent();
+					break;
+				}
+			}
+		}
+	}
+
+	SelectedItem = nullptr;
+}
+
+void UInventoryWidget::OnUseButtonClicked()
+{
+	if (!SelectedItem || !SelectedItem->ItemData.bCanUse || !CharacterRef) return;
+
+	//SelectedItem->Activate();
+
+	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);
+
+	Vertical_ItemData->SetVisibility(ESlateVisibility::Hidden);
+
+	UInventoryGridWidget* Grid = CharacterRef->InventoryComponent->InventoryGridWidgetRef;
+	if (Grid)
+	{
+		for (int32 i = 0; i < Grid->GridCanvas->GetChildrenCount(); ++i)
+		{
+			if (UItemWidget* IW = Cast<UItemWidget>(Grid->GridCanvas->GetChildAt(i)))
+			{
+				if (IW->Item == SelectedItem)
+				{
+					IW->RemoveFromParent();
+					break;
+				}
+			}
+		}
+	}
+
+	SelectedItem = nullptr;
+}
+
+void UInventoryWidget::OnSellButtonClicked()
+{
+	/*if (!SelectedItem || !CharacterRef->bIsInShopArea || !CharacterRef) return;
+
+	int32 Price = SelectedItem->ItemData.Price;
+
+	//character Add price
+
+	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);
+
+	Vertical_ItemData->SetVisibility(ESlateVisibility::Hidden);
+
+	UInventoryGridWidget* Grid = CharacterRef->InventoryComponent->InventoryGridWidgetRef;
+	if (Grid)
+	{
+		for (int32 i = 0; i < Grid->GridCanvas->GetChildrenCount(); ++i)
+		{
+			if (UItemWidget* IW = Cast<UItemWidget>(Grid->GridCanvas->GetChildAt(i)))
+			{
+				if (IW->Item == SelectedItem)
+				{
+					IW->RemoveFromParent();
+					break;
+				}
+			}
+		}
+	}
+
+	SelectedItem = nullptr;*/
+}
+
 void UInventoryWidget::HandleItemClicked(AFPSItemBase* ClickedItem)
 {
 	if (!ClickedItem) return;
+
+	SelectedItem = ClickedItem;
 
 	UInventoryGridWidget* Grid = CharacterRef->InventoryComponent->InventoryGridWidgetRef;
 
@@ -103,6 +225,29 @@ void UInventoryWidget::HandleItemClicked(AFPSItemBase* ClickedItem)
 	Text_ItemDescription->SetText(ClickedItem->ItemData.Description);
 	Text_Price->SetText(FText::Format(FText::FromString(TEXT("Price: {0}")), FText::AsNumber(ClickedItem->ItemData.Price)));
 	Text_ItemWeight->SetText(FText::Format(FText::FromString(TEXT("Weight: {0}Kg")), FText::AsNumber(ClickedItem->ItemData.Weight)));
+
+	Button_Drop->SetVisibility(ESlateVisibility::Visible);
+
+	if (ClickedItem->ItemData.bCanUse)
+	{
+		Button_Use->SetVisibility(ESlateVisibility::Visible);
+	}
+	else
+	{
+		Button_Use->SetVisibility(ESlateVisibility::Hidden);
+	}
+
+	Button_Sell->SetVisibility(ESlateVisibility::Hidden);
+
+	//character in shop area
+	/*if (CharacterRef->bIsInShopArea)
+	{
+		Button_Sell->SetVisibility(ESlateVisibility::Visible);
+	}
+	else
+	{
+		Button_Sell->SetVisibility(ESlateVisibility::Hidden);
+	}*/
 }
 
 void UInventoryWidget::UpdateWeightUI()

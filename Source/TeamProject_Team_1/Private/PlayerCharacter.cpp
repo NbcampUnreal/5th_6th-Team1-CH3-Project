@@ -22,6 +22,7 @@
 #include "FPSItemInterface.h"
 #include "ItemWidget.h"
 #include "InventoryWidget.h"
+#include "FPSHUD.h"
 #include "Components/VerticalBox.h"
 
 
@@ -63,8 +64,6 @@ APlayerCharacter::APlayerCharacter():
 	StimuliSource = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("Stimuli Source"));
 	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
 }
-
-
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
@@ -121,13 +120,16 @@ void APlayerCharacter::BeginPlay()
 	GetPlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
 	if (GetPlayerController)
 	{
+		PlayerControllerRef = Cast<AFPSPlayerController>(GetPlayerController);
+
 		if (InventoryWidgetClass)
 		{
 			InventoryWidget = CreateWidget<UInventoryWidget>(GetWorld(), InventoryWidgetClass);
-			InventoryWidget->SetOwningPlayer(GetPlayerController);
+			InventoryWidget->SetOwningPlayer(PlayerControllerRef);
 			InventoryWidget->AddToViewport();
 			InventoryWidget->SetVisibility(ESlateVisibility::Collapsed);
 		}
+
 	}
 
 	InventoryComponent->Items.SetNum(InventoryComponent->Colums * InventoryComponent->Rows);
@@ -136,6 +138,33 @@ void APlayerCharacter::BeginPlay()
 void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	if (!InventoryComponent) return;
+
+	float CurrentWeight = InventoryComponent->CurrentWeight;
+	float MaxWeight = InventoryComponent->MaxWeight;
+
+	if (CurrentWeight > MaxWeight)
+	{
+		SpeedModifier = 0.3f;
+	}
+	else if (CurrentWeight > MaxWeight * 0.8f)
+	{
+		SpeedModifier = 0.7f;
+	}
+	else
+	{
+		SpeedModifier = 1.f;
+	}
+
+	float BaseSpeed = WalkSpeed;
+
+	if (IsSprint)
+	{
+		BaseSpeed *= WalkMultiplyer;
+	}
+
+	GetCharacterMovement()->MaxWalkSpeed = BaseSpeed * SpeedModifier;
 }
 
 void APlayerCharacter::DoAim(float Yaw, float Pitch)
@@ -161,6 +190,9 @@ void APlayerCharacter::DoJumpStart()
 	if (CurrentStamina <= 10) return;
 
 	CurrentStamina = FMath::Clamp(CurrentStamina - JumpStaminaValue, 0.f, 100.f);
+
+	PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
+
 	GetWorld()->GetTimerManager().ClearTimer(StaminaChange);
 	Jump();
 }
@@ -175,7 +207,7 @@ void APlayerCharacter::Landed(const FHitResult& Hit)
 		GetWorld()->GetTimerManager().SetTimer(
 			StaminaChange,
 			this,
-			&APlayerCharacter::ReduceStamina,
+			&APlayerCharacter::HandleStamina,
 			0.2f,
 			true
 		);
@@ -186,7 +218,7 @@ void APlayerCharacter::Landed(const FHitResult& Hit)
 		GetWorld()->GetTimerManager().SetTimer(
 			StaminaChange,
 			this,
-			&APlayerCharacter::RestoreStamina,
+			&APlayerCharacter::HandleStamina,
 			0.2f,
 			true
 		);
@@ -215,6 +247,7 @@ void APlayerCharacter::MoveInput(const FInputActionValue& Value)
 void APlayerCharacter::DoStartFiring()
 {
 	CurrentWeapon->StartFire();
+	PlayerControllerRef->HUDWidgetRef->PlayFireAnimation();
 }
 
 
@@ -250,8 +283,8 @@ void APlayerCharacter::StartSprint()
 		GetWorld()->GetTimerManager().SetTimer(
 			StaminaChange,
 			this,
-			&APlayerCharacter::ReduceStamina,
-			0.2f,
+			&APlayerCharacter::HandleStamina,
+			0.1f,
 			true
 		);
 	}
@@ -270,29 +303,76 @@ void APlayerCharacter::StopSprint()
 		GetWorld()->GetTimerManager().SetTimer(
 			StaminaChange,
 			this,
-			&APlayerCharacter::RestoreStamina,
-			0.2f,
+			&APlayerCharacter::HandleStamina,
+			0.1f,
 			true
 		);
 	}
-	
 }
 
 void APlayerCharacter::ReduceStamina()
 {
-	if (IsSprint && !GetCharacterMovement()->IsFalling())
+	CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue, 0.f, MaxStamina);
+
+	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
 	{
-		CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue, 0.f, MaxStamina);
-		if (CurrentStamina <= 0)
-		{
-			StopSprint();
-		}
+		PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
 	}
 }
 
 void APlayerCharacter::RestoreStamina()
 {	
-	CurrentStamina = FMath::Clamp(CurrentStamina + RestoreStaminaValue, 0.f, MaxStamina);	
+	CurrentStamina = FMath::Clamp(CurrentStamina + RestoreStaminaValue, 0.f, MaxStamina);
+
+	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	{
+		PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
+	}
+}
+
+void APlayerCharacter::HandleStamina()
+{
+	if (!InventoryComponent) return;
+
+	bool bOverMaxWeight = InventoryComponent->CurrentWeight > InventoryComponent->MaxWeight;
+
+	if ((IsSprint && !GetCharacterMovement()->IsFalling()) || bOverMaxWeight)
+	{
+		if (CurrentStamina <= 0)
+		{
+			StopSprint();
+
+			bCanRestoreStamina = false;
+
+			GetWorldTimerManager().ClearTimer(StaminaRestoreDelayHandle);
+			GetWorldTimerManager().SetTimer(
+				StaminaRestoreDelayHandle,
+				[this]() { bCanRestoreStamina = true; },
+				2.f, //restore delay
+				false
+			);
+		}
+		ReduceStamina();
+	}
+	else if (!IsSprint && !bOverMaxWeight && CurrentStamina < MaxStamina)
+	{
+		if (bCanRestoreStamina)
+		{
+			RestoreStamina();
+		}
+	}
+}
+
+void APlayerCharacter::ApplyStaminaDrain(float DeltaTime)
+{
+	if (CurrentStamina < 0) return;
+
+	CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue * DeltaTime, 0.f, MaxStamina);
+
+	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	{
+		PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
+	}
 }
 
 void APlayerCharacter::Interact()
@@ -310,7 +390,6 @@ void APlayerCharacter::Interact()
 	FVector Start = CameraComp->GetComponentLocation();
 	FVector End = Start + (CameraComp->GetForwardVector() * 250.f);
 
-	//linetrace
 	FHitResult Hit;
 	FCollisionQueryParams Params;
 	Params.AddIgnoredActor(this);
@@ -339,8 +418,8 @@ void APlayerCharacter::ToggleInventory()
 	if (InventoryWidget->GetVisibility() == ESlateVisibility::Collapsed)
 	{
 		InventoryWidget->SetVisibility(ESlateVisibility::Visible);
-		GetPlayerController->SetInputMode(FInputModeGameAndUI());
-		GetPlayerController->SetShowMouseCursor(true);
+		PlayerControllerRef->SetInputMode(FInputModeGameAndUI());
+		PlayerControllerRef->SetShowMouseCursor(true);
 	}
 	else
 	{
@@ -356,8 +435,8 @@ void APlayerCharacter::ToggleInventory()
 
 		InventoryWidget->Vertical_ItemData->SetVisibility(ESlateVisibility::Hidden);
 		InventoryWidget->SetVisibility(ESlateVisibility::Collapsed);
-		GetPlayerController->SetInputMode(FInputModeGameOnly());
-		GetPlayerController->SetShowMouseCursor(false);
+		PlayerControllerRef->SetInputMode(FInputModeGameOnly());
+		PlayerControllerRef->SetShowMouseCursor(false);
 	}
 }
 

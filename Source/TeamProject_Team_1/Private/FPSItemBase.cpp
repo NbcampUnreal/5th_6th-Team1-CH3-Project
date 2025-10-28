@@ -1,8 +1,10 @@
 #include "FPSItemBase.h"
 #include "PlayerCharacter.h"
+#include "FPSPlayerController.h"
 #include "InventoryComponent.h"
 #include "InventoryGridWidget.h"
 #include "InventoryWidget.h"
+#include "FPSHUD.h"
 #include "Components/SphereComponent.h"
 #include "Components/BillboardComponent.h"
 
@@ -153,6 +155,11 @@ void AFPSItemBase::Interact_Implementation(APlayerCharacter* Player)
 
         if (Player->InventoryComponent->TryAddItem(this))
         {
+            if (Player->PlayerControllerRef && Player->PlayerControllerRef->HUDWidgetRef)
+            {
+                Player->PlayerControllerRef->HUDWidgetRef->ShowItemNotification(this);
+            }
+            
             Destroy();
         }
     }
