@@ -216,6 +216,7 @@ void UInventoryComponent::RemoveItem(AFPSItemBase* ItemToRemove)
 				Items[i] = nullptr;
 			}
 		}
+
 		DecreaseWeight(ItemToRemove->ItemData.Weight);
 	}
 }

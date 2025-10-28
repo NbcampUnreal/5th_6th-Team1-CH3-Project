@@ -365,5 +365,4 @@ void UInventoryGridWidget::Refresh()
 			Cast<UCanvasPanelSlot>(PanelSlot)->SetPosition(FVector2D(X, Y));
 		}
 	}
-	
 }

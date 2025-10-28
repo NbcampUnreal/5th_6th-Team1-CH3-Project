@@ -3,6 +3,7 @@
 
 #include "FPSPlayerController.h"
 #include "EnhancedInputSubsystems.h"
+#include "FPSHUD.h"
 #include "GameFramework/PlayerController.h"
 
 AFPSPlayerController::AFPSPlayerController() :
@@ -24,6 +25,13 @@ void AFPSPlayerController::BeginPlay()
 				Subsystem->AddMappingContext(CharacterIMC, 0);
 			}
 		}
+	}
+
+	HUDWidgetRef = CreateWidget<UFPSHUD>(this, HUDWidgetClass);
+
+	if (HUDWidgetRef)
+	{
+		HUDWidgetRef->AddToViewport();
 	}
 	
 	bShowMouseCursor = false;
