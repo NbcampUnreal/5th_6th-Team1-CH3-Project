@@ -19,8 +19,6 @@ protected:
 
 	virtual void Attack() override;
 	virtual void Move() override;
-	virtual void TakeDamage(float damage) override;
-
 	virtual void BeginPlay() override;
 
 };

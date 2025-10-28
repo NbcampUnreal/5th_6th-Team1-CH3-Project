@@ -19,7 +19,5 @@ protected:
 
 	virtual void Attack();
 	virtual void Move();
-	virtual void TakeDamage(float damage);
 	virtual ~AEnemyBase() = default;
-
 };
