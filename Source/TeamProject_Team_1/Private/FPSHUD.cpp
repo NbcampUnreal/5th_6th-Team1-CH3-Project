@@ -3,11 +3,13 @@
 #include "FPSPlayerController.h"
 #include "FPSItemBase.h"
 #include "NotificationWidget.h"
+#include "StatusIconType.h"
 #include "Animation/WidgetAnimation.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/ProgressBar.h"
+#include "Components/Image.h"
 
 void UFPSHUD::NativeConstruct()
 {
@@ -29,6 +31,11 @@ void UFPSHUD::PlayFireAnimation()
 	if (FireSpreadAnim)
 	{
 		PlayAnimation(FireSpreadAnim, 0.f, 1);
+	}
+
+	if (HitAnim)
+	{
+		PlayAnimation(HitAnim, 0.f, 1);
 	}
 }
 
@@ -96,5 +103,31 @@ void UFPSHUD::SetStaminaBar()
 	else
 	{
 		PB_Stamina->SetFillColorAndOpacity(FLinearColor(0.9f, 0.0f, 0.0f, 1.0f));
+	}
+}
+
+void UFPSHUD::SetIconVisibility(EStatusIconType IconType, bool bVisible)
+{
+	ESlateVisibility NewVisibility = bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+
+	switch (IconType)
+	{
+	case EStatusIconType::Tired:
+		IMG_Tired->SetVisibility(NewVisibility);
+		break;
+	case EStatusIconType::SpeedDown:
+		IMG_SpeedDown->SetVisibility(NewVisibility);
+		break;
+	case EStatusIconType::SpeedUp:
+		IMG_SpeedUp->SetVisibility(NewVisibility);
+		break;
+	case EStatusIconType::OverWeight:
+		IMG_OverWeight->SetVisibility(NewVisibility);
+		break;
+	case EStatusIconType::StaminaUp:
+		IMG_StaminaUp->SetVisibility(NewVisibility);
+		break;
+	default:
+		break;
 	}
 }

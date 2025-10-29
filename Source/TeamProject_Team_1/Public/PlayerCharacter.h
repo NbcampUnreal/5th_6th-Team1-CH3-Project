@@ -46,10 +46,6 @@ public:
 
 	AFPSPlayerController* PlayerControllerRef;
 
-	float SpeedModifier = 1.f;
-
-	void ApplyStaminaDrain(float DeltaTime);
-
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* MoveAction;
@@ -133,6 +129,7 @@ protected:
 
 	void HandleStamina();
 
+
 	UFUNCTION(BlueprintCallable, Category = "State")
 	void Landed(const FHitResult& Hit);
 
@@ -155,6 +152,8 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float CurrentStamina = MaxStamina;
+
+	void UpdateMovementSpeed();
 
 protected:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "State")

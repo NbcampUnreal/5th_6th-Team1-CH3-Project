@@ -139,32 +139,6 @@ void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (!InventoryComponent) return;
-
-	float CurrentWeight = InventoryComponent->CurrentWeight;
-	float MaxWeight = InventoryComponent->MaxWeight;
-
-	if (CurrentWeight > MaxWeight)
-	{
-		SpeedModifier = 0.3f;
-	}
-	else if (CurrentWeight > MaxWeight * 0.8f)
-	{
-		SpeedModifier = 0.7f;
-	}
-	else
-	{
-		SpeedModifier = 1.f;
-	}
-
-	float BaseSpeed = WalkSpeed;
-
-	if (IsSprint)
-	{
-		BaseSpeed *= WalkMultiplyer;
-	}
-
-	GetCharacterMovement()->MaxWalkSpeed = BaseSpeed * SpeedModifier;
 }
 
 void APlayerCharacter::DoAim(float Yaw, float Pitch)
@@ -250,8 +224,6 @@ void APlayerCharacter::DoStartFiring()
 	PlayerControllerRef->HUDWidgetRef->PlayFireAnimation();
 }
 
-
-
 void APlayerCharacter::DoStopFiring()
 {
 	CurrentWeapon->StopFire();
@@ -314,6 +286,15 @@ void APlayerCharacter::ReduceStamina()
 {
 	CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue, 0.f, MaxStamina);
 
+	if (IsSprint)
+	{
+		ReduceStaminaValue = 2.f;
+	}
+	else
+	{
+		ReduceStaminaValue = 1.f;
+	}
+
 	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
 	{
 		PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
@@ -348,7 +329,7 @@ void APlayerCharacter::HandleStamina()
 			GetWorldTimerManager().SetTimer(
 				StaminaRestoreDelayHandle,
 				[this]() { bCanRestoreStamina = true; },
-				2.f, //restore delay
+				1.5f, //restore delay
 				false
 			);
 		}
@@ -363,16 +344,29 @@ void APlayerCharacter::HandleStamina()
 	}
 }
 
-void APlayerCharacter::ApplyStaminaDrain(float DeltaTime)
+void APlayerCharacter::UpdateMovementSpeed()
 {
-	if (CurrentStamina < 0) return;
+	if (!InventoryComponent) return;
 
-	CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue * DeltaTime, 0.f, MaxStamina);
+	float CurrentWeight = InventoryComponent->CurrentWeight;
+	float MaxWeight = InventoryComponent->MaxWeight;
 
-	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	float BaseSpeed = WalkSpeed;
+
+	if (CurrentWeight > MaxWeight)
 	{
-		PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
+		BaseSpeed *= 0.3f;
 	}
+	else if (CurrentWeight > MaxWeight * 0.8f)
+	{
+		BaseSpeed *= 0.7f;
+	}
+	else
+	{
+		BaseSpeed = WalkSpeed;
+	}
+
+	GetCharacterMovement()->MaxWalkSpeed = BaseSpeed;
 }
 
 void APlayerCharacter::Interact()
