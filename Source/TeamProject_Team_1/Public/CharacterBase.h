@@ -17,7 +17,10 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
-	float HP=100;
+	float HP;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
+	float MaxHP = 100;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float WalkSpeed = 400.f;

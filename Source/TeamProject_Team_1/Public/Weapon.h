@@ -77,7 +77,7 @@ public:
 	int32 ContinuousShotCount = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
-	float RecoilPitch = 1.5f;
+	float RecoilPitch = 1.0f;
 	float CurrentRecoilPitch = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
@@ -86,14 +86,6 @@ public:
 
 	bool IsFiring = false;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
-	FRotator CurrentRot;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
-	FRotator TargetRot;
-
-	APawn* OwnerPawn;
-	APlayerController* PC;
 
 	float InterpSpeed = 30.f;
 

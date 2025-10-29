@@ -11,6 +11,8 @@ void ACharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 
+	HP = MaxHP;
+
 	if (WeaponClass)
 	{
 		FActorSpawnParameters SpawnParams;
