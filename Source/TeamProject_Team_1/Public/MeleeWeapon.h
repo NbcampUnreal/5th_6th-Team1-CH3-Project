@@ -4,13 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Weaponbase.h"
 #include "MeleeWeapon.generated.h"
+
 
 class UBoxComponent;
 class UAnimMontage;
 
 UCLASS()
-class TEAMPROJECT_TEAM_1_API AMeleeWeapon : public AActor
+class TEAMPROJECT_TEAM_1_API AMeleeWeapon : public AWeaponbase
 {
 	GENERATED_BODY()
 	
@@ -30,10 +32,6 @@ protected:
 	USceneComponent* RootComp;
 
 public:	
-	virtual void Tick(float DeltaTime) override;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack")
-	bool IsAttack = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack")
 	float Damage = 10.f;
@@ -45,11 +43,11 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	UStaticMeshComponent* ThirdPersonMesh;
 
-	UFUNCTION(BlueprintPure, Category = "Weapon")
-	UStaticMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; };
+	virtual UStaticMeshComponent* GetWeaponMesh() const { return ThirdPersonMesh; };
 
-	UFUNCTION(BlueprintPure, Category = "Weapon")
-	UStaticMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; };
+	virtual void StartAttack() override;
+
+	virtual void StopAttack() override;
 
 	UFUNCTION()
 	void OnAttackOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,

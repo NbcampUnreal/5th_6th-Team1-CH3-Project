@@ -47,4 +47,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	TSubclassOf<AWeaponbase> WeaponClass;
+
+	UFUNCTION()
+	virtual void PlayAttackMontage(UAnimMontage* Montage, float PlayRate = 1.f);
 };

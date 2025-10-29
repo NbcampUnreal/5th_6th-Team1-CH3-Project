@@ -12,8 +12,10 @@ class TEAMPROJECT_TEAM_1_API AWeaponbase : public AActor
 	GENERATED_BODY()
 	
 public:	
-	// Sets default values for this actor's properties
 	AWeaponbase();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	float Range = 1000.f;
 
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
 	virtual void StartAttack();
@@ -21,4 +23,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
 	virtual void StopAttack();
 
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	float GetRange();
+
+	UFUNCTION()
+	virtual UMeshComponent* GetWeaponMesh() const PURE_VIRTUAL(AWeaponBase::GetWeaponMesh, return nullptr;);
 };

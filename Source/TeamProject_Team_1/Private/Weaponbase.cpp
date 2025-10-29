@@ -6,7 +6,6 @@
 // Sets default values
 AWeaponbase::AWeaponbase()
 {
-	PrimaryActorTick.bCanEverTick = true;
 }
 void AWeaponbase::StartAttack()
 {
@@ -14,5 +13,10 @@ void AWeaponbase::StartAttack()
 
 void AWeaponbase::StopAttack()
 {
+}
+
+float AWeaponbase::GetRange()
+{
+	return Range;
 }
 

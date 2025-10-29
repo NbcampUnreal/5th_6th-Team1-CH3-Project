@@ -169,5 +169,5 @@ protected:
 
 	FTimerHandle TimerHandle_InteractDelay;
 
-	virtual void AttachmentWeaponMeshes(AWeapon* Weapon) override;
+	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon) override;
 };

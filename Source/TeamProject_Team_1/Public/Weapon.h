@@ -10,6 +10,7 @@
 class USkeletalMeshComponent;
 class APlayerController;
 class AAIController;
+class UMeshComponent;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AWeapon : public AWeaponbase
@@ -35,8 +36,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	float Damage = 20.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	float Range = 1000.f;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	TSubclassOf<UDamageType> DamageType;
@@ -59,18 +59,13 @@ protected:
 
 public:	
 
-	UFUNCTION(BlueprintPure, Category = "Weapon")
-	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; };
-
-	UFUNCTION(BlueprintPure, Category = "Weapon")
-	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; };
+	virtual UMeshComponent* GetWeaponMesh() const override { return FirstPersonMesh; };
 
 	virtual void StartAttack() override;
 
 	virtual void StopAttack() override;
 
-	UFUNCTION(BlueprintCallable, Category = "Weapon")
-	float GetRange();
+
 
 public:
 	FTimerHandle TimerHandle_TimeBetweenShots;

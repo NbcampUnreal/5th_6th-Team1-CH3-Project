@@ -6,11 +6,12 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "CharacterBase.h"
 
 // Sets default values
 AMeleeWeapon::AMeleeWeapon()
 {
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
 
 	AttackBox = CreateDefaultSubobject<UBoxComponent>(TEXT("AttackBox"));
 
@@ -38,18 +39,28 @@ AMeleeWeapon::AMeleeWeapon()
 	AttackBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-// Called when the game starts or when spawned
 void AMeleeWeapon::BeginPlay()
 {
 	Super::BeginPlay();
+	Range = 20.f;
 	
 }
 
-// Called every frame
-void AMeleeWeapon::Tick(float DeltaTime)
+void AMeleeWeapon::StartAttack()
 {
-	Super::Tick(DeltaTime);
+	AttackBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	AlreadyHitPawn.Empty();
+	ACharacterBase* Character = Cast<ACharacterBase>(GetOwner());
+	if (Character) {
+		if (AttackMontage)
+		{
+			Character->PlayAttackMontage(AttackMontage);
+		}
+	}
+}
 
+void AMeleeWeapon::StopAttack()
+{
 }
 
 void AMeleeWeapon::OnAttackOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,

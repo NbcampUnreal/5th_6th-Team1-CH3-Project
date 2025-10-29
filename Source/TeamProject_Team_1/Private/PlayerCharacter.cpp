@@ -125,16 +125,15 @@ void APlayerCharacter::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 }
 
-void APlayerCharacter::AttachmentWeaponMeshes(AWeapon* Weapon)
+void APlayerCharacter::AttachmentWeaponMeshes(AWeaponbase* Weapon)
 {
 	if (!Weapon) return;
 
+	Super::AttachmentWeaponMeshes(Weapon);
+
 	const FAttachmentTransformRules AttachmentRule(EAttachmentRule::SnapToTarget, false);
 
-	Weapon->AttachToActor(this, AttachmentRule);
-
-	Weapon->GetFirstPersonMesh()->AttachToComponent(SkeletalComp, AttachmentRule, FirstPersonWeaponSocket);
-	Weapon->GetThirdPersonMesh()->AttachToComponent(GetMesh(), AttachmentRule, ThirdPersonWeaponSocket);
+	Weapon->AttachToComponent(SkeletalComp, AttachmentRule, FirstPersonWeaponSocket);
 }
 
 void APlayerCharacter::DoAim(float Yaw, float Pitch)

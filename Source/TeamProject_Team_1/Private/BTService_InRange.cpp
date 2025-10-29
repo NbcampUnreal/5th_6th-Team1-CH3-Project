@@ -37,7 +37,6 @@ void UBTService_InRange::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Node
 	FVector TargetLoc = Target->GetActorLocation();
 	float Dist = FVector::Dist(PawnLoc, TargetLoc);
 	AEnemyBase* EnemyBase = Cast<AEnemyBase>(Pawn);
-
 	if (!EnemyBase) return;
 
 	if (Dist <= EnemyBase->CurrentWeapon->GetRange())

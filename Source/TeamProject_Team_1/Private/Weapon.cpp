@@ -56,10 +56,7 @@ void AWeapon::BeginPlay()
 	}
 }
 
-float AWeapon::GetRange()
-{
-	return Range;
-}
+
 
 void AWeapon::Tick(float DeltaTime)
 {
@@ -163,6 +160,8 @@ void AWeapon::Fire()
 	}
 	Applyrecoil();
 }
+
+
 
 void AWeapon::StartAttack()
 {

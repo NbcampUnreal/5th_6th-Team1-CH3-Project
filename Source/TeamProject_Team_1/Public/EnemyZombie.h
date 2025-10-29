@@ -10,4 +10,6 @@ class TEAMPROJECT_TEAM_1_API AEnemyZombie : public AEnemyBase
 	GENERATED_BODY()
 public:
 	AEnemyZombie();
+
+	virtual void BeginPlay() override;
 };

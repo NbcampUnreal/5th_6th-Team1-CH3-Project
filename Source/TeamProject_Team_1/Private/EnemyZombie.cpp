@@ -14,3 +14,8 @@ AEnemyZombie::AEnemyZombie()
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
+
+void AEnemyZombie::BeginPlay()
+{
+	Super::BeginPlay();
+}
