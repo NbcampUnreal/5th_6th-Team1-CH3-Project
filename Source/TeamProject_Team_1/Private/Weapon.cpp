@@ -11,6 +11,7 @@
 #include "PlayerCharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "FPSPlayerController.h"
+#include "AIController.h"
 
 // Sets default values
 AWeapon::AWeapon()
@@ -35,30 +36,61 @@ AWeapon::AWeapon()
 
 }
 
-// Called when the game starts or when spawned
 void AWeapon::BeginPlay()
 {
 	Super::BeginPlay();
+
 	OwnerPawn = Cast<APawn>(GetOwner());
-	PC = Cast<APlayerController>(OwnerPawn->GetController());
+	Controller = Cast<AController>(OwnerPawn->GetController());
+	PC = Cast<APlayerController>(Controller);
+	if (PC)
+	{
+		this->PC = PC;
+		UE_LOG(LogTemp, Error, TEXT("PC is ON"));
+	}
+	AC = Cast<AAIController>(Controller);
+	if (AC)
+	{
+		this->AC = AC;
+		UE_LOG(LogTemp, Error, TEXT("AC is ON"));
+	}
 }
 
-void AWeapon::Tick(float deltatime)
+float AWeapon::GetRange()
 {
-	Super::Tick(deltatime);
+	return Range;
+}
 
-	if (!FMath::IsNearlyZero(CurrentRecoilPitch)) 
+void AWeapon::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (!FMath::IsNearlyZero(CurrentRecoilPitch))
 	{
-		float ApplyAmount = FMath::FInterpTo(0.f, CurrentRecoilPitch,deltatime, InterpSpeed);
+		float ApplyAmountPitnch = FMath::FInterpTo(0.f, CurrentRecoilPitch, DeltaTime, InterpSpeed);
 		if (PC)
 		{
-			PC->AddPitchInput(-ApplyAmount);
+			PC->AddPitchInput(-ApplyAmountPitnch);
 		}
 
-		CurrentRecoilPitch -= ApplyAmount;
+		CurrentRecoilPitch -= ApplyAmountPitnch;
 		if (FMath::IsNearlyZero(CurrentRecoilPitch))
 		{
 			CurrentRecoilPitch = 0.f;
+		}
+	}
+	if (!FMath::IsNearlyZero(CurrentRecoilYaw))
+	{
+		float ApplyAmountYaw = FMath::FInterpTo(0.f, CurrentRecoilYaw, DeltaTime, InterpSpeed);
+		if (PC)
+		{
+			PC->AddYawInput(ApplyAmountYaw);
+		}
+
+		CurrentRecoilYaw -= ApplyAmountYaw;
+		if (FMath::IsNearlyZero(CurrentRecoilYaw))
+		{
+			CurrentRecoilYaw = 0.f;
 		}
 	}
 }
@@ -66,12 +98,19 @@ void AWeapon::Tick(float deltatime)
 void AWeapon::Fire()
 {
 	if (!OwnerPawn) return;
-	if (!PC) return;
+	if (!Controller) return;
 
 	FVector EyeLocation;
 	FRotator EyeRotation;
-
-	PC->GetPlayerViewPoint(EyeLocation, EyeRotation);
+	if (PC)
+	{
+		PC->GetPlayerViewPoint(EyeLocation, EyeRotation);
+	}
+	else if (AC)
+	{
+		EyeLocation = OwnerPawn->GetActorLocation() + FVector(0, 0, 50);
+		EyeRotation = OwnerPawn->GetActorRotation();
+	}
 
 	float HalfRad = FMath::DegreesToRadians(SpreadDegrees * 0.5);
 	FVector ShotDirection = FMath::VRandCone(EyeRotation.Vector(), HalfRad);
@@ -102,7 +141,7 @@ void AWeapon::Fire()
 				Damage,
 				ShotDirection,
 				HitResult,
-				PC,
+				Controller,
 				this,
 				DamageType
 			);
@@ -125,8 +164,10 @@ void AWeapon::Fire()
 	Applyrecoil();
 }
 
-void AWeapon::StartFire()
+void AWeapon::StartAttack()
 {
+	if (IsFiring) return;
+	IsFiring = true;
 	Fire();
 	GetWorldTimerManager().SetTimer(
 		TimerHandle_TimeBetweenShots,
@@ -137,19 +178,17 @@ void AWeapon::StartFire()
 	);
 }
 
-void AWeapon::StopFire()
+void AWeapon::StopAttack()
 {
 	GetWorldTimerManager().ClearTimer(TimerHandle_TimeBetweenShots);
+	IsFiring = false;
 	ContinuousShotCount = 0;
 }
 
 void AWeapon::Applyrecoil()
 {
-	
-	if (!OwnerPawn) return;	
+	if (!OwnerPawn) return;
 	if (!PC) return;
 	CurrentRecoilPitch = RecoilPitch;
 	CurrentRecoilYaw = FMath::RandRange(-RecoilYawMax, RecoilYawMax);
 }
-
-

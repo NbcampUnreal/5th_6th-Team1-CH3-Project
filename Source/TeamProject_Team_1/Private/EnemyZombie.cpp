@@ -1,0 +1,16 @@
+﻿#include "EnemyZombie.h"
+#include "EnemyAIController.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Perception/AIPerceptionTypes.h"
+
+AEnemyZombie::AEnemyZombie()
+{
+	WalkSpeed = 100.f;
+	WalkMultiplyer = 1.5f;
+
+	AIControllerClass = AEnemyAIController::StaticClass();
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+
+	GetCharacterMovement()->bOrientRotationToMovement = true;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}

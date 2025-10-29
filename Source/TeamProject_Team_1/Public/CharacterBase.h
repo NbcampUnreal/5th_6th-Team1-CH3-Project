@@ -4,6 +4,8 @@
 #include "GameFramework/Character.h"
 #include "CharacterBase.generated.h"
 
+class AWeaponbase;
+
 UCLASS(Abstract)
 class TEAMPROJECT_TEAM_1_API ACharacterBase : public ACharacter
 {
@@ -25,6 +27,7 @@ public:
 
 	virtual void Tick(float DeltaTime) override;
 
+	UFUNCTION()
 	virtual float TakeDamage(
 		float DamageAmount,
 		struct FDamageEvent const& DamageEvent,
@@ -34,4 +37,14 @@ public:
 
 	virtual void Die();
 
+	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);
+
+	UPROPERTY(EditAnywhere, Category = "Weapons")
+	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	AWeaponbase* CurrentWeapon;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	TSubclassOf<AWeaponbase> WeaponClass;
 };

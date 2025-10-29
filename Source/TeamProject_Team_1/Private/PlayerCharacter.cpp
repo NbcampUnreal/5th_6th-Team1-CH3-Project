@@ -25,18 +25,13 @@
 #include "Components/VerticalBox.h"
 
 
-APlayerCharacter::APlayerCharacter():
+APlayerCharacter::APlayerCharacter() :
 	MoveAction(nullptr),
 	JumpAction(nullptr),
 	SprintAction(nullptr),
 	LookAction(nullptr)
 {
 	PrimaryActorTick.bCanEverTick = true;
-
-	/*SpringArmComp = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	SpringArmComp->SetupAttachment(RootComponent);
-	SpringArmComp->TargetArmLength = 300.f;
-	SpringArmComp->bUsePawnControlRotation = true; //캐릭터 이동 모습 확인용*/
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FPS Mesh"));
 
@@ -46,7 +41,7 @@ APlayerCharacter::APlayerCharacter():
 	SkeletalComp->SetCollisionProfileName(FName("NoCollision"));
 
 	CameraComp = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	CameraComp->SetupAttachment(SkeletalComp,FName("head"));
+	CameraComp->SetupAttachment(SkeletalComp, FName("head"));
 	CameraComp->SetRelativeLocationAndRotation(FVector(-2.8f, 5.89f, 0.0f), FRotator(0.0f, 90.0f, -90.0f));
 	CameraComp->bUsePawnControlRotation = true;
 	CameraComp->bEnableFirstPersonFieldOfView = true;
@@ -56,7 +51,7 @@ APlayerCharacter::APlayerCharacter():
 
 	GetMesh()->SetOwnerNoSee(true);
 	GetMesh()->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::WorldSpaceRepresentation;
-	
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 
@@ -72,7 +67,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
-		if (AFPSPlayerController* PC = Cast<AFPSPlayerController>(GetController())){
+		if (AFPSPlayerController* PC = Cast<AFPSPlayerController>(GetController())) {
 			EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayerCharacter::DoJumpStart);
 			EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &APlayerCharacter::DoJumpEnd);
 
@@ -104,14 +99,6 @@ void APlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (WeaponClass)
-	{
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.Owner = this;
-		CurrentWeapon = GetWorld()->SpawnActor<AWeapon>(WeaponClass,SpawnParams);
-		AttachmentWeaponMeshes(CurrentWeapon);
-	}
-
 	if (StimuliSource)
 	{
 		StimuliSource->RegisterForSense(TSubclassOf<UAISense_Sight>());
@@ -136,6 +123,18 @@ void APlayerCharacter::BeginPlay()
 void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+}
+
+void APlayerCharacter::AttachmentWeaponMeshes(AWeapon* Weapon)
+{
+	if (!Weapon) return;
+
+	const FAttachmentTransformRules AttachmentRule(EAttachmentRule::SnapToTarget, false);
+
+	Weapon->AttachToActor(this, AttachmentRule);
+
+	Weapon->GetFirstPersonMesh()->AttachToComponent(SkeletalComp, AttachmentRule, FirstPersonWeaponSocket);
+	Weapon->GetThirdPersonMesh()->AttachToComponent(GetMesh(), AttachmentRule, ThirdPersonWeaponSocket);
 }
 
 void APlayerCharacter::DoAim(float Yaw, float Pitch)
@@ -202,7 +201,7 @@ void APlayerCharacter::LookInput(const FInputActionValue& Value)
 {
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
 
-	DoAim(LookAxisVector.X,LookAxisVector.Y);
+	DoAim(LookAxisVector.X, LookAxisVector.Y);
 }
 
 void APlayerCharacter::MoveInput(const FInputActionValue& Value)
@@ -214,14 +213,14 @@ void APlayerCharacter::MoveInput(const FInputActionValue& Value)
 
 void APlayerCharacter::DoStartFiring()
 {
-	CurrentWeapon->StartFire();
+	CurrentWeapon->StartAttack();
 }
 
 
 
 void APlayerCharacter::DoStopFiring()
 {
-	CurrentWeapon->StopFire();
+	CurrentWeapon->StopAttack();
 }
 
 void APlayerCharacter::DoStartAiming()
@@ -242,7 +241,7 @@ void APlayerCharacter::StartSprint()
 	if (IsSprint || CurrentStamina <= 0 || IsAiming) return;
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * WalkMultiplyer;
-	
+
 	IsSprint = true;
 
 	if (!GetCharacterMovement()->IsFalling()) {
@@ -275,7 +274,7 @@ void APlayerCharacter::StopSprint()
 			true
 		);
 	}
-	
+
 }
 
 void APlayerCharacter::ReduceStamina()
@@ -291,8 +290,8 @@ void APlayerCharacter::ReduceStamina()
 }
 
 void APlayerCharacter::RestoreStamina()
-{	
-	CurrentStamina = FMath::Clamp(CurrentStamina + RestoreStaminaValue, 0.f, MaxStamina);	
+{
+	CurrentStamina = FMath::Clamp(CurrentStamina + RestoreStaminaValue, 0.f, MaxStamina);
 }
 
 void APlayerCharacter::Interact()
@@ -330,7 +329,7 @@ void APlayerCharacter::Interact()
 		{
 			IFPSItemInterface::Execute_Interact(Item, this);
 		}
-		
+
 	}
 }
 
@@ -361,14 +360,5 @@ void APlayerCharacter::ToggleInventory()
 	}
 }
 
-void APlayerCharacter::AttachmentWeaponMeshes(AWeapon* Weapon)
-{
-	const FAttachmentTransformRules AttachmentRule(EAttachmentRule::SnapToTarget, false);
 
-	Weapon->AttachToActor(this, AttachmentRule);
-
-	Weapon->GetFirstPersonMesh()->AttachToComponent(SkeletalComp, AttachmentRule, FirstPersonWeaponSocket);
-	Weapon->GetThirdPersonMesh()->AttachToComponent(GetMesh(), AttachmentRule, FirstPersonWeaponSocket);
-
-}
 

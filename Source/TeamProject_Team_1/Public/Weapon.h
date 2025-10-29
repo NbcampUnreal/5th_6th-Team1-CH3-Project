@@ -4,13 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Weaponbase.h"
 #include "Weapon.generated.h"
 
 class USkeletalMeshComponent;
 class APlayerController;
+class AAIController;
 
 UCLASS()
-class TEAMPROJECT_TEAM_1_API AWeapon : public AActor
+class TEAMPROJECT_TEAM_1_API AWeapon : public AWeaponbase
 {
 	GENERATED_BODY()
 	
@@ -19,8 +21,6 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-
-	virtual void Tick(float deltatime) override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	USkeletalMeshComponent* FirstPersonMesh;
@@ -39,16 +39,45 @@ protected:
 	float Range = 1000.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	float SpreadDegrees = 0.5f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	TSubclassOf<UDamageType> DamageType;
-
-	FTimerHandle TimerHandle_TimeBetweenShots;
-	float TimeBetweensShots = 60.f / RateOfFire;
 
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Effects")
 	UParticleSystem* ImpactEffect;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
+	FRotator CurrentRot;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
+	FRotator TargetRot;
+
+	
+
+	APawn* OwnerPawn;
+	AController* Controller;
+	APlayerController* PC;
+	AAIController* AC;
+
+public:	
+
+	UFUNCTION(BlueprintPure, Category = "Weapon")
+	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; };
+
+	UFUNCTION(BlueprintPure, Category = "Weapon")
+	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; };
+
+	virtual void StartAttack() override;
+
+	virtual void StopAttack() override;
+
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	float GetRange();
+
+public:
+	FTimerHandle TimerHandle_TimeBetweenShots;
+	float TimeBetweensShots = 60.f / RateOfFire;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	float SpreadDegrees = 0.5f;
 
 	int32 ContinuousShotCount = 0;
 
@@ -60,37 +89,17 @@ protected:
 	float RecoilYawMax = 0.3f;
 	float CurrentRecoilYaw = 0.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
-	FRotator CurrentRot;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
-	FRotator TargetRot;
-
-	
-
-	APawn* OwnerPawn;
-	APlayerController* PC;
+	bool IsFiring = false;
 	float InterpSpeed = 30.f;
 
-public:	
-
-	UFUNCTION(BlueprintPure, Category = "Weapon")
-	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; };
-
-	UFUNCTION(BlueprintPure, Category = "Weapon")
-	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; };
-
-	UFUNCTION(BlueprintCallable, Category ="Weapon")
-	void Fire();
-
-	UFUNCTION(BlueprintCallable, Category="Weapon")
-	void StartFire();
+public:
 
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
-	void StopFire();
+	void Fire();
 
 	UFUNCTION(BlueprintCallable, Category = "Weapon|recoil")
 	void Applyrecoil();
 
+	virtual void Tick(float DeltaTime);
 
 };

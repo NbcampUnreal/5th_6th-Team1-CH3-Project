@@ -17,14 +17,6 @@ AEnemySoldier::AEnemySoldier()
 
 }
 
-void AEnemySoldier::Attack()
-{
-}
-
-void AEnemySoldier::Move()
-{
-}
-
 void AEnemySoldier::BeginPlay()
 {
 	Super::BeginPlay();

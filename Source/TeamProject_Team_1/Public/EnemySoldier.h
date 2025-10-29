@@ -15,10 +15,5 @@ class TEAMPROJECT_TEAM_1_API AEnemySoldier : public AEnemyBase
 public:
 	AEnemySoldier();
 protected:
-	
-
-	virtual void Attack() override;
-	virtual void Move() override;
 	virtual void BeginPlay() override;
-
 };
