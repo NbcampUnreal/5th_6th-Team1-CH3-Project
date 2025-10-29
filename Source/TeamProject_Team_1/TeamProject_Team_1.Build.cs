@@ -20,7 +20,9 @@ public class TeamProject_Team_1 : ModuleRules
 			"GameplayTasks",
 			"Slate",
 			"SlateCore",
+			"AssetRegistry"
 		});
+
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 	}
