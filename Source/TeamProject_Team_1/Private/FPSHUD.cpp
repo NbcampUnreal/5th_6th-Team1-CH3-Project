@@ -1,2 +1,100 @@
 #include "FPSHUD.h"
+#include "PlayerCharacter.h"
+#include "FPSPlayerController.h"
+#include "FPSItemBase.h"
+#include "NotificationWidget.h"
+#include "Animation/WidgetAnimation.h"
+#include "Kismet/GameplayStatics.h"
+#include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/ProgressBar.h"
 
+void UFPSHUD::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+
+	if (PlayerController)
+	{
+		CharacterRef = Cast<APlayerCharacter>(PlayerController->GetPawn());
+	}
+
+	SetHealthBar();
+	SetStaminaBar();
+}
+
+void UFPSHUD::PlayFireAnimation()
+{
+	if (FireSpreadAnim)
+	{
+		PlayAnimation(FireSpreadAnim, 0.f, 1);
+	}
+}
+
+void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem)
+{
+	if (!VB_NotificationBox) return;
+
+	if (!NotificationWidgetClass) return;
+
+	UNotificationWidget* NotiWidget = CreateWidget<UNotificationWidget>(this, NotificationWidgetClass);
+
+	if (!NotiWidget) return;
+
+	NotiWidget->PlayItemGetAnimation(AddToItem);
+
+	VB_NotificationBox->AddChildToVerticalBox(NotiWidget);
+
+	FTimerHandle ItemNotiTimer;
+
+	GetWorld()->GetTimerManager().SetTimer(ItemNotiTimer, [NotiWidget]()
+		{
+			if (!NotiWidget) return;
+
+			if (NotiWidget->SlideOpenAnim)
+			{
+				NotiWidget->PlayAnimation(NotiWidget->SlideOpenAnim, 0.f, 1, EUMGSequencePlayMode::Reverse);
+			}
+
+			FTimerHandle RemoveTimer;
+			float AnimLength = NotiWidget->SlideOpenAnim ? NotiWidget->SlideOpenAnim->GetEndTime() : 0.5f;
+
+			NotiWidget->GetWorld()->GetTimerManager().SetTimer(RemoveTimer, [NotiWidget]()
+				{
+					if (NotiWidget)
+					{
+						NotiWidget->RemoveFromParent();
+					}
+				}, AnimLength, false);
+
+		}, 2.f, false);
+}
+
+void UFPSHUD::SetHealthBar()
+{
+	//set health
+}
+
+void UFPSHUD::SetStaminaBar()
+{
+	if (!PB_Stamina || !CharacterRef)
+		return;
+
+	float Ratio = CharacterRef->CurrentStamina / CharacterRef->MaxStamina;
+
+	PB_Stamina->SetPercent(Ratio);
+
+	if (Ratio > 0.6f)
+	{
+		PB_Stamina->SetFillColorAndOpacity(FLinearColor(0.0f, 0.8f, 0.0f, 1.0f));
+	}
+	else if (Ratio > 0.3f)
+	{
+		PB_Stamina->SetFillColorAndOpacity(FLinearColor(1.0f, 0.8f, 0.0f, 1.0f));
+	}
+	else
+	{
+		PB_Stamina->SetFillColorAndOpacity(FLinearColor(0.9f, 0.0f, 0.0f, 1.0f));
+	}
+}

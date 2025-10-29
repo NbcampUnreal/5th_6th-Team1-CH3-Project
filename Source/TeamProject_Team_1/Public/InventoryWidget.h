@@ -10,6 +10,7 @@ class UBackgroundBlur;
 class UTextBlock;
 class UProgressBar;
 class UVerticalBox;
+class UButton;
 class APlayerCharacter;
 class AFPSItemBase;
 
@@ -29,6 +30,7 @@ public:
 	UBackgroundBlur* Blur;
 
 	AFPSItemBase* SpawnedItem;
+	AFPSItemBase* SelectedItem;
 
 	UFUNCTION()
 	void HandleItemClicked(AFPSItemBase* ClickedItem);
@@ -58,6 +60,15 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UProgressBar* ProgressBar_Weight;
 
+	UPROPERTY(meta = (BindWidget))
+	UButton* Button_Sell;
+
+	UPROPERTY(meta = (BindWidget))
+	UButton* Button_Use;
+
+	UPROPERTY(meta = (BindWidget))
+	UButton* Button_Drop;
+
 	APlayerCharacter* CharacterRef;
 
 	virtual void NativeConstruct() override;
@@ -65,4 +76,13 @@ protected:
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent);
 
 	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation);
+
+	UFUNCTION()
+	void OnDropButtonClicked();
+
+	UFUNCTION()
+	void OnUseButtonClicked();
+
+	UFUNCTION()
+	void OnSellButtonClicked();
 };

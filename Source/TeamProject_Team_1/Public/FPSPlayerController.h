@@ -1,6 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
@@ -8,6 +6,7 @@
 
 class UInputMappingContext;
 class UInputAction;
+class UFPSHUD;
 struct FInputActionValue;
 
 UCLASS()
@@ -22,6 +21,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputMappingContext* CharacterIMC;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UFPSHUD> HUDWidgetClass;
+
+	UPROPERTY()
+	UFPSHUD* HUDWidgetRef;
 
 	virtual void BeginPlay() override;
 

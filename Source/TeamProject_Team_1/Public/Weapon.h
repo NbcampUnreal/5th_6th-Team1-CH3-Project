@@ -85,6 +85,16 @@ public:
 	float CurrentRecoilYaw = 0.f;
 
 	bool IsFiring = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
+	FRotator CurrentRot;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
+	FRotator TargetRot;
+
+	APawn* OwnerPawn;
+	APlayerController* PC;
+
 	float InterpSpeed = 30.f;
 
 public:
