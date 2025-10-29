@@ -7,6 +7,7 @@
 class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
 class UBehaviorTree;
+class ACharacterBase;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AEnemyAIController : public AAIController
@@ -17,6 +18,8 @@ public:
 	void StartBehaviorTree();
 
 	UBlackboardComponent* GetBlackboardComp() const;
+
+	ACharacterBase* AIChar;
 
 protected:
 	virtual void OnPossess(APawn* InPawn) override;

@@ -28,9 +28,6 @@ class TEAMPROJECT_TEAM_1_API APlayerCharacter : public ACharacterBase
 public:
 	APlayerCharacter();
 
-	//UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	//USpringArmComponent* SpringArmComp;//캐릭터 이동확인용
-
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	USkeletalMeshComponent* SkeletalComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -78,9 +75,6 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Weapons")
 	FName FirstPersonWeaponSocket = FName("HandGrip_R");
-
-	UPROPERTY(EditAnywhere, Category = "Weapons")
-	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
 	UAIPerceptionStimuliSourceComponent* StimuliSource;
@@ -137,13 +131,10 @@ protected:
 	void Interact();
 
 public:
-	void AttachmentWeaponMeshes(AWeapon* Weapon);
+	
 
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void ToggleInventory();
-
-	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "Weapon")
-	TSubclassOf<AWeapon> WeaponClass;
 
 	AActor* ItemToAdd;
 
@@ -177,9 +168,6 @@ protected:
 	bool bCanRestoreStamina = true;
 	FTimerHandle StaminaRestoreDelayHandle;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
-	AWeapon* CurrentWeapon;
-
 	FTimerHandle StaminaChange;
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -192,4 +180,5 @@ protected:
 
 	FTimerHandle TimerHandle_InteractDelay;
 
+	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon) override;
 };

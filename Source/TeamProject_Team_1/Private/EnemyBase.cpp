@@ -9,13 +9,5 @@ AEnemyBase::AEnemyBase()
 	HP = 100;
 }
 
-void AEnemyBase::Attack()
-{
-}
-
-void AEnemyBase::Move()
-{
-}
-
 
 

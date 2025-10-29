@@ -1,21 +1,30 @@
 ﻿#include "CharacterBase.h"
+#include "Weapon.h"
+#include "Weaponbase.h"
+#include "Animation/AnimInstance.h"
 
 ACharacterBase::ACharacterBase()
 {
-	PrimaryActorTick.bCanEverTick = true;
-
 }
 
 void ACharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 
+	HP = MaxHP;
+
+	if (WeaponClass)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = this;
+		CurrentWeapon = GetWorld()->SpawnActor<AWeaponbase>(WeaponClass, SpawnParams);
+		AttachmentWeaponMeshes(CurrentWeapon);
+	}
 }
 
 void ACharacterBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
 }
 
 float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
@@ -34,6 +43,30 @@ float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 
 void ACharacterBase::Die()
 {
+}
+
+void ACharacterBase::AttachmentWeaponMeshes(AWeaponbase* Weapon)
+{
+	if (!Weapon) return;
+
+	CurrentWeapon = Weapon;
+	Weapon->SetOwner(this);
+	Weapon->SetInstigator(this);
+
+	const FAttachmentTransformRules AttachmentRule(EAttachmentRule::SnapToTarget, false);
+
+	Weapon->AttachToComponent(GetMesh(), AttachmentRule, ThirdPersonWeaponSocket);
+}
+
+void ACharacterBase::PlayAttackMontage(UAnimMontage* Montage, float PlayRate)
+{
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+
+	if (!Montage) return;
+
+	if (AnimInstance->Montage_IsPlaying(Montage)) return;
+
+	AnimInstance->Montage_Play(Montage,PlayRate);
 }
 
 

@@ -17,7 +17,5 @@ public:
 
 protected:
 
-	virtual void Attack();
-	virtual void Move();
 	virtual ~AEnemyBase() = default;
 };

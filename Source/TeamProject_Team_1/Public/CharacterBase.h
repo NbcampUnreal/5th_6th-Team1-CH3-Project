@@ -4,6 +4,8 @@
 #include "GameFramework/Character.h"
 #include "CharacterBase.generated.h"
 
+class AWeaponbase;
+
 UCLASS(Abstract)
 class TEAMPROJECT_TEAM_1_API ACharacterBase : public ACharacter
 {
@@ -15,7 +17,10 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
-	float HP=100;
+	float HP;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
+	float MaxHP = 100;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float WalkSpeed = 400.f;
@@ -25,6 +30,7 @@ public:
 
 	virtual void Tick(float DeltaTime) override;
 
+	UFUNCTION()
 	virtual float TakeDamage(
 		float DamageAmount,
 		struct FDamageEvent const& DamageEvent,
@@ -34,4 +40,17 @@ public:
 
 	virtual void Die();
 
+	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);
+
+	UPROPERTY(EditAnywhere, Category = "Weapons")
+	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	AWeaponbase* CurrentWeapon;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	TSubclassOf<AWeaponbase> WeaponClass;
+
+	UFUNCTION()
+	virtual void PlayAttackMontage(UAnimMontage* Montage, float PlayRate = 1.f);
 };

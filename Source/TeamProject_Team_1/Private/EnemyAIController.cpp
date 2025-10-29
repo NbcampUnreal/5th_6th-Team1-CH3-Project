@@ -11,6 +11,8 @@
 #include "PlayerCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "BehaviorTree/BehaviorTree.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "CharacterBase.h"
 
 AEnemyAIController::AEnemyAIController()
 {
@@ -30,7 +32,6 @@ AEnemyAIController::AEnemyAIController()
 	AIPerception->ConfigureSense(*SightConfig);
 	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation());
 
-	//Blackboard
 	BlackboardComp = CreateDefaultSubobject<UBlackboardComponent>(TEXT("Blackboard"));
 
 }
@@ -77,6 +78,8 @@ void AEnemyAIController::BeginPlay()
 			&AEnemyAIController::OnPerceptionUpdated
 		);
 	}
+
+	AIChar = Cast<ACharacterBase>(GetPawn());
 }
 
 void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
@@ -87,16 +90,20 @@ void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus
 
 	if (!BlackboardComp) return;
 
+	if (!AIChar) return;
+
 	if (Stimulus.WasSuccessfullySensed())
 	{
 		BlackboardComp->SetValueAsObject(TEXT("TargetActor"), Actor);
 		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), true);
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
+		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
 	}
 	else
 	{
 		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
 		BlackboardComp->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation());
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), true);
+		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
 	}
 }
