@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -12,15 +10,13 @@ class TEST1_API ARoomActor : public AActor
 	GENERATED_BODY()
 	
 public:	
-	// Sets default values for this actor's properties
 	ARoomActor();
 
 protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
-
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
-
+	UPROPERTY(VisibleAnywhere, Category = "Room")
+	USceneComponent* Root;
+	UPROPERTY(VisibleAnywhere, Category = "Room")
+	UStaticMeshComponent* StaticMeshComp;
+	UPROPERTY(EditAnywhere, Category = "Room")
+	TSubclassOf<AActor> RoomActorClass;
 };

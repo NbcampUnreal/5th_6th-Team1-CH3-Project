@@ -1,27 +1,15 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "HallwayActor.h"
 
-// Sets default values
 AHallwayActor::AHallwayActor()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
+ 	
+	PrimaryActorTick.bCanEverTick = false;
 
-}
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
 
-// Called when the game starts or when spawned
-void AHallwayActor::BeginPlay()
-{
-	Super::BeginPlay();
-	
-}
-
-// Called every frame
-void AHallwayActor::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
+	StaticMeshComp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	StaticMeshComp->SetupAttachment(Root);
 
 }
 
