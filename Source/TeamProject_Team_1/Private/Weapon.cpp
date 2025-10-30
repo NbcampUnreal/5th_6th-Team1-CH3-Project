@@ -94,8 +94,6 @@ void AWeapon::Tick(float DeltaTime)
 			CurrentRecoilYaw = 0.f;
 		}
 	}
-
-	UE_LOG(LogTemp, Error, TEXT("%s"),bIsFire ? TEXT("true") : TEXT("false"));
 }
 
 void AWeapon::OnReloadMontageEnded(UAnimMontage* Montage, bool bInterrupted)
