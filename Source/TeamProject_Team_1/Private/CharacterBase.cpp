@@ -56,7 +56,7 @@ void ACharacterBase::AttachmentWeaponMeshes(AWeaponbase* Weapon)
 	Weapon->AttachToComponent(GetMesh(), AttachmentRule, ThirdPersonWeaponSocket);
 }
 
-void ACharacterBase::PlayAttackMontage(UAnimMontage* Montage, float PlayRate)
+void ACharacterBase::PlayMontage(UAnimMontage* Montage, float PlayRate)
 {
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 
@@ -65,6 +65,11 @@ void ACharacterBase::PlayAttackMontage(UAnimMontage* Montage, float PlayRate)
 	if (AnimInstance->Montage_IsPlaying(Montage)) return;
 
 	AnimInstance->Montage_Play(Montage,PlayRate);
+
+	if (FPSMeshComp)
+	{
+		FPSMeshComp->GetAnimInstance()->Montage_Play(Montage,PlayRate);	
+	}
 }
 
 

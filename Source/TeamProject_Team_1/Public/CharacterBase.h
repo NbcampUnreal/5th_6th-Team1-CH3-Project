@@ -52,5 +52,8 @@ public:
 	TSubclassOf<AWeaponbase> WeaponClass;
 
 	UFUNCTION()
-	virtual void PlayAttackMontage(UAnimMontage* Montage, float PlayRate = 1.f);
+	virtual void PlayMontage(UAnimMontage* Montage, float PlayRate = 1.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Component")
+	USkeletalMeshComponent* FPSMeshComp = nullptr;
 };

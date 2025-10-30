@@ -7,7 +7,7 @@
 class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
 class UBehaviorTree;
-class ACharacterBase;
+class AEnemyBase;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AEnemyAIController : public AAIController
@@ -19,7 +19,9 @@ public:
 
 	UBlackboardComponent* GetBlackboardComp() const;
 
-	ACharacterBase* AIChar;
+	AEnemyBase* AIChar;
+
+	APawn* PlayerPawn;
 
 protected:
 	virtual void OnPossess(APawn* InPawn) override;
@@ -51,5 +53,9 @@ protected:
 
 	UFUNCTION()
 	void OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
-	
+
+public:
+
+	UFUNCTION()
+	void OnAllyAlerted(AActor* InstigatorActor);
 };

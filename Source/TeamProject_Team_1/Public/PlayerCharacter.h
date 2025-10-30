@@ -29,8 +29,6 @@ public:
 	APlayerCharacter();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	USkeletalMeshComponent* SkeletalComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	UCameraComponent* CameraComp;
 
 	UPROPERTY(EditAnywhere)
@@ -67,6 +65,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* InteractAction;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* ReloadAction;
 
 	UPROPERTY(EditAnywhere, Category = "UI")
 	TSubclassOf<UUserWidget> InventoryWidgetClass;
@@ -129,6 +130,9 @@ protected:
 
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void Interact();
+
+	UFUNCTION(BlueprintCallable, Category = "Input")
+	void DoReload();
 
 public:
 	
