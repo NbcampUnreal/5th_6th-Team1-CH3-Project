@@ -147,7 +147,7 @@ void UInventoryWidget::OnUseButtonClicked()
 {
 	if (!SelectedItem || !SelectedItem->ItemData.bCanUse || !CharacterRef) return;
 
-	//SelectedItem->Activate();
+	SelectedItem->UseItem(CharacterRef);
 
 	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);
 
@@ -174,11 +174,11 @@ void UInventoryWidget::OnUseButtonClicked()
 
 void UInventoryWidget::OnSellButtonClicked()
 {
-	/*if (!SelectedItem || !CharacterRef->bIsInShopArea || !CharacterRef) return;
+	if (!SelectedItem || !CharacterRef->bIsInShopArea || !CharacterRef) return;
 
 	int32 Price = SelectedItem->ItemData.Price;
 
-	//character Add price
+	CharacterRef->AddMoney(Price);
 
 	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);
 
@@ -200,7 +200,7 @@ void UInventoryWidget::OnSellButtonClicked()
 		}
 	}
 
-	SelectedItem = nullptr;*/
+	SelectedItem = nullptr;
 }
 
 void UInventoryWidget::HandleItemClicked(AFPSItemBase* ClickedItem)
@@ -240,14 +240,14 @@ void UInventoryWidget::HandleItemClicked(AFPSItemBase* ClickedItem)
 	Button_Sell->SetVisibility(ESlateVisibility::Hidden);
 
 	//character in shop area
-	/*if (CharacterRef->bIsInShopArea)
+	if (CharacterRef->bIsInShopArea)
 	{
 		Button_Sell->SetVisibility(ESlateVisibility::Visible);
 	}
 	else
 	{
 		Button_Sell->SetVisibility(ESlateVisibility::Hidden);
-	}*/
+	}
 }
 
 void UInventoryWidget::UpdateWeightUI()

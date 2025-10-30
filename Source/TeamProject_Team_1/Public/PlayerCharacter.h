@@ -43,10 +43,6 @@ public:
 
 	AFPSPlayerController* PlayerControllerRef;
 
-	float SpeedModifier = 1.f;
-
-	void ApplyStaminaDrain(float DeltaTime);
-
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* MoveAction;
@@ -127,6 +123,7 @@ protected:
 
 	void HandleStamina();
 
+
 	UFUNCTION(BlueprintCallable, Category = "State")
 	void Landed(const FHitResult& Hit);
 
@@ -146,6 +143,33 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float CurrentStamina = MaxStamina;
+
+	void UpdateMovementSpeed();
+
+	virtual float TakeDamage(
+		float DamageAmount,
+		struct FDamageEvent const& DamageEvent,
+		AController* EventInstigator,
+		AActor* DamageCauser
+	)override;
+
+	bool bIsInShopArea = false;
+
+	void AddMoney(float amount);
+
+	void AddHealth(float amount);
+
+	float GetMoney() const;
+
+	void SetInjectorValue(float amount);
+
+	void ApplyInjectorEffect(float Duration);
+
+	void ResetInjectorValue();
+
+	float InjectorAmount = 0.f;
+
+	FTimerHandle InjectorResetTimer;
 
 protected:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "State")
@@ -171,6 +195,8 @@ protected:
 
 	FTimerHandle StaminaChange;
 
+	float BaseWalkSpeed = 400.f;
+
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	virtual void BeginPlay() override;
@@ -182,4 +208,8 @@ protected:
 	FTimerHandle TimerHandle_InteractDelay;
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon) override;
+
+	//shop
+	float Money = 0;
+
 };

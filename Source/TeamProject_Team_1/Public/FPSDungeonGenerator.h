@@ -30,7 +30,7 @@ struct FHallwaySeg
 };
 
 UCLASS()
-class TEST1_API AFPSDungeonGenerator : public AActor
+class TEAMPROJECT_TEAM_1_API AFPSDungeonGenerator : public AActor
 {
 	GENERATED_BODY()
 

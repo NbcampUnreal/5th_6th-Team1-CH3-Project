@@ -7,7 +7,7 @@
 #include "DoorActor.generated.h"
 
 UCLASS()
-class TEST1_API ADoorActor : public AActor
+class TEAMPROJECT_TEAM_1_API ADoorActor : public AActor
 {
 	GENERATED_BODY()
 	

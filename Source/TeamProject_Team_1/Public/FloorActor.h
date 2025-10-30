@@ -6,7 +6,7 @@
 #include "FloorActor.generated.h"
 
 UCLASS()
-class TEST1_API AFloorActor : public AActor
+class TEAMPROJECT_TEAM_1_API AFloorActor : public AActor
 {
 	GENERATED_BODY()
 	

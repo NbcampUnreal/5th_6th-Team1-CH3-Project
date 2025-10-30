@@ -2,6 +2,10 @@
 #include "FPSItemBase.h"
 #include "InventoryGridWidget.h"
 #include "InventoryWidget.h"
+#include "StatusIconType.h"
+#include "FPSHUD.h"
+#include "FPSPlayerController.h"
+#include "Kismet/GameplayStatics.h"
 
 
 UInventoryComponent::UInventoryComponent()
@@ -193,6 +197,39 @@ void UInventoryComponent::IncreaseWeight(float ItemWeight)
 	{
 		InventoryWidgetRef->UpdateWeightUI();
 	}
+
+	APlayerController* GetPlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+
+	if (GetPlayerController)
+	{
+		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(GetPlayerController);
+
+		APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(PlayerController->GetPawn());
+
+		if (PlayerCharacter)
+		{
+			PlayerCharacter->UpdateMovementSpeed();
+		}
+
+		if (CurrentWeight > MaxWeight)
+		{
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::OverWeight, true);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedDown, true);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::Tired, true);
+		}
+		else if (CurrentWeight > MaxWeight * 0.8f)
+		{
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::OverWeight, false);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedDown, true);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::Tired, false);
+		}
+		else
+		{
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::OverWeight, false);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedDown, false);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::Tired, false);
+		}
+	}
 }
 
 void UInventoryComponent::DecreaseWeight(float ItemWeight)
@@ -202,6 +239,39 @@ void UInventoryComponent::DecreaseWeight(float ItemWeight)
 	if (InventoryWidgetRef)
 	{
 		InventoryWidgetRef->UpdateWeightUI();
+	}
+
+	APlayerController* GetPlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+
+	if (GetPlayerController)
+	{
+		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(GetPlayerController);
+
+		APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(PlayerController->GetPawn());
+
+		if (PlayerCharacter)
+		{
+			PlayerCharacter->UpdateMovementSpeed();
+		}
+
+		if (CurrentWeight > MaxWeight)
+		{
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::OverWeight, true);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedDown, true);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::Tired, true);
+		}
+		else if (CurrentWeight > MaxWeight * 0.8f)
+		{
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::OverWeight, false);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedDown, true);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::Tired, false);
+		}
+		else
+		{
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::OverWeight, false);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedDown, false);
+			PlayerController->HUDWidgetRef->SetIconVisibility(EStatusIconType::Tired, false);
+		}
 	}
 }
 

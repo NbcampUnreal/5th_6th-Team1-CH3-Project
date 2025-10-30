@@ -10,7 +10,7 @@
  * 
  */
 UCLASS()
-class TEST1_API AFPSGameMode : public AGameMode
+class TEAMPROJECT_TEAM_1_API AFPSGameMode : public AGameMode
 {
 	GENERATED_BODY()
 	

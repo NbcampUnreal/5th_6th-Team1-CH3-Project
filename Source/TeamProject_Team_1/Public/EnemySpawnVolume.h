@@ -6,7 +6,7 @@
 #include "EnemySpawnVolume.generated.h"
 
 UCLASS()
-class TEST1_API AEnemySpawnVolume : public ABaseSpawnVolume
+class TEAMPROJECT_TEAM_1_API AEnemySpawnVolume : public ABaseSpawnVolume
 {
 	GENERATED_BODY()
 	

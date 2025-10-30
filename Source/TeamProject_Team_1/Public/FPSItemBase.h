@@ -104,4 +104,6 @@ public:
 	bool IsRotated;
 
 	void RotateItem();
+
+	virtual void UseItem(APlayerCharacter* Player);
 };
