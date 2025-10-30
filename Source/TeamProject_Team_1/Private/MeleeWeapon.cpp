@@ -42,7 +42,7 @@ AMeleeWeapon::AMeleeWeapon()
 void AMeleeWeapon::BeginPlay()
 {
 	Super::BeginPlay();
-	Range = 20.f;
+	Range = 100.f;
 	
 }
 
@@ -54,7 +54,7 @@ void AMeleeWeapon::StartAttack()
 	if (Character) {
 		if (AttackMontage)
 		{
-			Character->PlayAttackMontage(AttackMontage);
+			Character->PlayMontage(AttackMontage);
 		}
 	}
 }
