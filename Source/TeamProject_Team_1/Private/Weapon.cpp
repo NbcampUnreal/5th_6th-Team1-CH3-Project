@@ -12,6 +12,8 @@
 #include "GameFramework/PlayerController.h"
 #include "FPSPlayerController.h"
 #include "AIController.h"
+#include "FPSHUD.h"
+#include "FPSPlayerController.h"
 
 // Sets default values
 AWeapon::AWeapon()
@@ -102,6 +104,13 @@ void AWeapon::Fire()
 	if (PC)
 	{
 		PC->GetPlayerViewPoint(EyeLocation, EyeRotation);
+		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(PC);
+
+		if (PlayerController)
+		{
+			PlayerController->HUDWidgetRef->PlayFireAnimation();
+		}
+		
 	}
 	else if (AC)
 	{

@@ -5,7 +5,7 @@
 #include "HallwayActor.generated.h"
 
 UCLASS()
-class TEST1_API AHallwayActor : public AActor
+class TEAMPROJECT_TEAM_1_API AHallwayActor : public AActor
 {
 	GENERATED_BODY()
 	

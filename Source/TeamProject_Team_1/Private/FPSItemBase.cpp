@@ -54,6 +54,11 @@ void AFPSItemBase::BeginPlay()
 
 }
 
+void AFPSItemBase::UseItem(APlayerCharacter* Player)
+{
+
+}
+
 void AFPSItemBase::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);

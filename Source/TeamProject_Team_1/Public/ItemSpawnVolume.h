@@ -10,7 +10,7 @@
  * 
  */
 UCLASS()
-class TEST1_API AItemSpawnVolume : public ABaseSpawnVolume
+class TEAMPROJECT_TEAM_1_API AItemSpawnVolume : public ABaseSpawnVolume
 {
 	GENERATED_BODY()
 

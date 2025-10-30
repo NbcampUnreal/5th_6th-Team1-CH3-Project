@@ -22,8 +22,14 @@ void UFPSHUD::NativeConstruct()
 		CharacterRef = Cast<APlayerCharacter>(PlayerController->GetPawn());
 	}
 
+	if (!CharacterRef)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CharacterRef is nullptr in SetHealthBar"));
+	}
+
 	SetHealthBar();
 	SetStaminaBar();
+	SetMission();
 }
 
 void UFPSHUD::PlayFireAnimation()
@@ -33,6 +39,7 @@ void UFPSHUD::PlayFireAnimation()
 		PlayAnimation(FireSpreadAnim, 0.f, 1);
 	}
 
+	//test
 	if (HitAnim)
 	{
 		PlayAnimation(HitAnim, 0.f, 1);
@@ -80,7 +87,12 @@ void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem)
 
 void UFPSHUD::SetHealthBar()
 {
-	//set health
+	if (!PB_HealthBar || !CharacterRef)
+		return;
+
+	float Ratio = CharacterRef->HP / CharacterRef->MaxHP;
+
+	PB_HealthBar->SetPercent(Ratio);
 }
 
 void UFPSHUD::SetStaminaBar()
@@ -104,6 +116,14 @@ void UFPSHUD::SetStaminaBar()
 	{
 		PB_Stamina->SetFillColorAndOpacity(FLinearColor(0.9f, 0.0f, 0.0f, 1.0f));
 	}
+}
+
+void UFPSHUD::SetMission()
+{
+	if (!Text_Mission || !CharacterRef)
+		return;
+
+	Text_Mission->SetText(FText::Format(FText::FromString(TEXT("$ {0}/100")), FText::AsNumber(CharacterRef->GetMoney())));
 }
 
 void UFPSHUD::SetIconVisibility(EStatusIconType IconType, bool bVisible)

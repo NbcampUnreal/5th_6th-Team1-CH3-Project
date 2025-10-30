@@ -47,6 +47,9 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UImage* IMG_StaminaUp;
 
+	UPROPERTY(meta = (BindWigdet))
+	UTextBlock* Text_Mission;
+
 	APlayerCharacter* CharacterRef;
 
 	virtual void NativeConstruct() override;
@@ -64,6 +67,7 @@ public:
 
 	void SetHealthBar();
 	void SetStaminaBar();
+	void SetMission();
 
 	void SetIconVisibility(EStatusIconType IconType, bool bVisible);
 	

@@ -6,7 +6,7 @@
 #include "FPSGameInstance.generated.h"
 
 UCLASS()
-class TEST1_API UFPSGameInstance : public UGameInstance
+class TEAMPROJECT_TEAM_1_API UFPSGameInstance : public UGameInstance
 {
 	GENERATED_BODY()
 

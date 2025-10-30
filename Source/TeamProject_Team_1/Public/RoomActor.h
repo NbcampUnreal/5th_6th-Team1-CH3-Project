@@ -5,7 +5,7 @@
 #include "RoomActor.generated.h"
 
 UCLASS()
-class TEST1_API ARoomActor : public AActor
+class TEAMPROJECT_TEAM_1_API ARoomActor : public AActor
 {
 	GENERATED_BODY()
 	

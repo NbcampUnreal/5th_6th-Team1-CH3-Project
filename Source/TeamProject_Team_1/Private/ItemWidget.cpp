@@ -6,6 +6,7 @@
 #include "FPSItemBase.h"
 #include "InventoryComponent.h"
 #include "InventoryGridWidget.h"
+#include "InventoryWidget.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/Image.h"
 #include "Components/SizeBox.h"

@@ -6,7 +6,7 @@
 
 
 UCLASS()
-class TEST1_API AFPSGameState : public AGameState
+class TEAMPROJECT_TEAM_1_API AFPSGameState : public AGameState
 {
 	GENERATED_BODY()
 	

@@ -9,7 +9,7 @@
 class UBoxComponent;
 
 UCLASS()
-class TEST1_API ABaseSpawnVolume : public AActor
+class TEAMPROJECT_TEAM_1_API ABaseSpawnVolume : public AActor
 {
 	GENERATED_BODY()
 	
