@@ -222,6 +222,8 @@ bool UInventoryGridWidget::NativeOnDragOver(const FGeometry& InGeometry, const F
 	{
 		DraggedItem = Cast<AFPSItemBase>(InOperation->Payload);
 
+		if (!DraggedItem) return false;
+
 		FVector2D ScreenPosition = InDragDropEvent.GetScreenSpacePosition();
 		FVector2D LocalPosition = InGeometry.AbsoluteToLocal (ScreenPosition);
 

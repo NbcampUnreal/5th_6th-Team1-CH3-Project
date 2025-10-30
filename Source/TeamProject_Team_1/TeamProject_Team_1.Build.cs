@@ -1,4 +1,4 @@
-﻿// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright Epic Games, Inc. All Rights Reserved.
 
 using UnrealBuildTool;
 
@@ -19,8 +19,10 @@ public class TeamProject_Team_1 : ModuleRules
 			"NavigationSystem",
 			"GameplayTasks",
 			"Slate",
-			"SlateCore" 
+			"SlateCore",
+			"AssetRegistry"
 		});
+
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 	}

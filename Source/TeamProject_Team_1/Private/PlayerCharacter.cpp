@@ -24,6 +24,7 @@
 #include "InventoryWidget.h"
 #include "FPSHUD.h"
 #include "Components/VerticalBox.h"
+#include "StatusIconType.h"
 
 
 APlayerCharacter::APlayerCharacter() :
@@ -59,6 +60,13 @@ APlayerCharacter::APlayerCharacter() :
 
 	StimuliSource = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("Stimuli Source"));
 	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
+
+	MaxHP = 100.f;
+	//HP = MaxHP;
+	HP = 30.f;
+
+	ReduceStaminaValue = 1.f;
+	RestoreStaminaValue = 2.f;
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -129,32 +137,6 @@ void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (!InventoryComponent) return;
-
-	float CurrentWeight = InventoryComponent->CurrentWeight;
-	float MaxWeight = InventoryComponent->MaxWeight;
-
-	if (CurrentWeight > MaxWeight)
-	{
-		SpeedModifier = 0.3f;
-	}
-	else if (CurrentWeight > MaxWeight * 0.8f)
-	{
-		SpeedModifier = 0.7f;
-	}
-	else
-	{
-		SpeedModifier = 1.f;
-	}
-
-	float BaseSpeed = WalkSpeed;
-
-	if (IsSprint)
-	{
-		BaseSpeed *= WalkMultiplyer;
-	}
-
-	GetCharacterMovement()->MaxWalkSpeed = BaseSpeed * SpeedModifier;
 }
 
 void APlayerCharacter::AttachmentWeaponMeshes(AWeaponbase* Weapon)
@@ -248,10 +230,7 @@ void APlayerCharacter::MoveInput(const FInputActionValue& Value)
 void APlayerCharacter::DoStartFiring()
 {
 	CurrentWeapon->StartAttack();
-	PlayerControllerRef->HUDWidgetRef->PlayFireAnimation();
 }
-
-
 
 void APlayerCharacter::DoStopFiring()
 {
@@ -279,12 +258,17 @@ void APlayerCharacter::StartSprint()
 
 	IsSprint = true;
 
-	if (!GetCharacterMovement()->IsFalling()) {
+	if (!GetCharacterMovement()->IsFalling()) 
+	{
+		TWeakObjectPtr<APlayerCharacter> WeakThis = this;
 
 		GetWorld()->GetTimerManager().SetTimer(
 			StaminaChange,
-			this,
-			&APlayerCharacter::HandleStamina,
+			[WeakThis]()
+			{
+				if (!WeakThis.IsValid()) return;
+				WeakThis->HandleStamina();
+			},
 			0.1f,
 			true
 		);
@@ -301,10 +285,16 @@ void APlayerCharacter::StopSprint()
 
 	if (!GetCharacterMovement()->IsFalling()) {
 		GetWorld()->GetTimerManager().ClearTimer(StaminaChange);
+
+		TWeakObjectPtr<APlayerCharacter> WeakThis = this;
+
 		GetWorld()->GetTimerManager().SetTimer(
 			StaminaChange,
-			this,
-			&APlayerCharacter::HandleStamina,
+			[WeakThis]()
+			{
+				if (!WeakThis.IsValid()) return;
+				WeakThis->HandleStamina();
+			},
 			0.1f,
 			true
 		);
@@ -313,7 +303,10 @@ void APlayerCharacter::StopSprint()
 
 void APlayerCharacter::ReduceStamina()
 {
-	CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue, 0.f, MaxStamina);
+	const float BaseReduceValue = ReduceStaminaValue;
+	const float SprintBonus = IsSprint ? 1.f : 0.f;
+
+	CurrentStamina = FMath::Clamp(CurrentStamina - (BaseReduceValue + SprintBonus), 0.f, MaxStamina);
 
 	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
 	{
@@ -346,10 +339,17 @@ void APlayerCharacter::HandleStamina()
 			bCanRestoreStamina = false;
 
 			GetWorldTimerManager().ClearTimer(StaminaRestoreDelayHandle);
+
+			TWeakObjectPtr<APlayerCharacter> WeakThis = this;
+
 			GetWorldTimerManager().SetTimer(
 				StaminaRestoreDelayHandle,
-				[this]() { bCanRestoreStamina = true; },
-				2.f, //restore delay
+				[WeakThis]() 
+				{ 
+					if(!WeakThis.IsValid()) return;
+					WeakThis->bCanRestoreStamina = true;
+				},
+				1.5f, //restore delay
 				false
 			);
 		}
@@ -364,16 +364,109 @@ void APlayerCharacter::HandleStamina()
 	}
 }
 
-void APlayerCharacter::ApplyStaminaDrain(float DeltaTime)
+void APlayerCharacter::UpdateMovementSpeed()
 {
-	if (CurrentStamina < 0) return;
+	if (!InventoryComponent) return;
 
-	CurrentStamina = FMath::Clamp(CurrentStamina - ReduceStaminaValue * DeltaTime, 0.f, MaxStamina);
+	float CurrentWeight = InventoryComponent->CurrentWeight;
+	float MaxWeight = InventoryComponent->MaxWeight;
 
-	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	float NewSpeed = BaseWalkSpeed;
+
+	if (CurrentWeight > MaxWeight)
 	{
-		PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
+		NewSpeed *= 0.3f;
 	}
+	else if (CurrentWeight > MaxWeight * 0.8f)
+	{
+		NewSpeed *= 0.7f;
+	}
+	else
+	{
+		NewSpeed *= 1.f;
+	}
+
+	if (InjectorAmount > 0.f)
+	{
+		NewSpeed *= (1.f + InjectorAmount);
+	}
+
+	WalkSpeed = NewSpeed;
+
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+float APlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	if (PlayerControllerRef)
+	{
+		PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+	}
+
+	return ActualDamage;
+}
+
+void APlayerCharacter::AddMoney(float amount)
+{
+	if (PlayerControllerRef)
+	{
+		Money += amount;
+		PlayerControllerRef->HUDWidgetRef->SetMission();
+	}
+}
+
+float APlayerCharacter::GetMoney() const
+{
+	return Money;
+}
+
+void APlayerCharacter::SetInjectorValue(float amount)
+{
+	float DefaultReduceStamina = 1.f;
+	float DefaultRestoreStamina = 2.f;
+	
+	ReduceStaminaValue -= DefaultReduceStamina * (1.f - amount);
+	RestoreStaminaValue += DefaultRestoreStamina * (1.f - amount);
+
+	InjectorAmount = amount;
+
+	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::ApplyInjectorEffect(float Duration)
+{
+	SetInjectorValue(0.5f);
+
+	GetWorldTimerManager().SetTimer(
+		InjectorResetTimer,
+		this,
+		&APlayerCharacter::ResetInjectorValue,
+		Duration,
+		false
+	);
+
+	PlayerControllerRef->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedUp, true);
+	PlayerControllerRef->HUDWidgetRef->SetIconVisibility(EStatusIconType::StaminaUp, true);
+}
+
+void APlayerCharacter::ResetInjectorValue()
+{
+	ReduceStaminaValue = 1.f;
+	RestoreStaminaValue = 2.f;
+
+	PlayerControllerRef->HUDWidgetRef->SetIconVisibility(EStatusIconType::SpeedUp, false);
+	PlayerControllerRef->HUDWidgetRef->SetIconVisibility(EStatusIconType::StaminaUp, false);
+
+	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::AddHealth(float amount)
+{
+	HP = FMath::Clamp(HP + amount, 0.0f, MaxHP);
+
+	PlayerControllerRef->HUDWidgetRef->SetHealthBar();
 }
 
 void APlayerCharacter::Interact()
@@ -381,10 +474,16 @@ void APlayerCharacter::Interact()
 	if (!bCanInteract) return;
 	bCanInteract = false;
 
+	TWeakObjectPtr<APlayerCharacter> WeakThis = this;
+
 	// 0.3s delay
 	GetWorldTimerManager().SetTimer(
 		TimerHandle_InteractDelay,
-		[this]() { bCanInteract = true; },
+		[WeakThis]() 
+		{
+			if (!WeakThis.IsValid()) return;
+			WeakThis->bCanInteract = true;
+		},
 		0.2f,
 		false);
 
@@ -445,6 +544,3 @@ void APlayerCharacter::ToggleInventory()
 		PlayerControllerRef->SetShowMouseCursor(false);
 	}
 }
-
-
-
