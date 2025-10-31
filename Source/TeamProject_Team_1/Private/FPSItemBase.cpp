@@ -5,6 +5,7 @@
 #include "InventoryGridWidget.h"
 #include "InventoryWidget.h"
 #include "FPSHUD.h"
+#include "NotificationType.h"
 #include "Components/SphereComponent.h"
 #include "Components/BillboardComponent.h"
 
@@ -162,7 +163,7 @@ void AFPSItemBase::Interact_Implementation(APlayerCharacter* Player)
         {
             if (Player->PlayerControllerRef && Player->PlayerControllerRef->HUDWidgetRef)
             {
-                Player->PlayerControllerRef->HUDWidgetRef->ShowItemNotification(this);
+                Player->PlayerControllerRef->HUDWidgetRef->ShowItemNotification(this, ENotificationType::Get);
             }
             
             Destroy();

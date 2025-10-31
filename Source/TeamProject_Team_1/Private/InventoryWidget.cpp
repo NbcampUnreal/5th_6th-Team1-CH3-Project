@@ -5,6 +5,8 @@
 #include "ItemWidget.h"
 #include "FPSItemBase.h"
 #include "FPSPlayerController.h"
+#include "NotificationType.h"
+#include "FPSHUD.h"
 #include "Blueprint/DragDropOperation.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
@@ -149,6 +151,8 @@ void UInventoryWidget::OnUseButtonClicked()
 
 	SelectedItem->UseItem(CharacterRef);
 
+	CharacterRef->PlayerControllerRef->HUDWidgetRef->ShowItemNotification(SelectedItem, ENotificationType::Use);
+
 	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);
 
 	Vertical_ItemData->SetVisibility(ESlateVisibility::Hidden);
@@ -179,6 +183,8 @@ void UInventoryWidget::OnSellButtonClicked()
 	int32 Price = SelectedItem->ItemData.Price;
 
 	CharacterRef->AddMoney(Price);
+
+	CharacterRef->PlayerControllerRef->HUDWidgetRef->ShowItemNotification(SelectedItem, ENotificationType::Sell);
 
 	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);
 

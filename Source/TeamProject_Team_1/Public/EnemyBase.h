@@ -18,4 +18,11 @@ public:
 protected:
 
 	virtual ~AEnemyBase() = default;
+
+	virtual float TakeDamage(
+		float DamageAmount,
+		struct FDamageEvent const& DamageEvent,
+		AController* EventInstigator,
+		AActor* DamageCauser
+	)override;
 };

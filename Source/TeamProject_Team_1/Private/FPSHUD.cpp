@@ -38,15 +38,25 @@ void UFPSHUD::PlayFireAnimation()
 	{
 		PlayAnimation(FireSpreadAnim, 0.f, 1);
 	}
+}
 
-	//test
+void UFPSHUD::PlayHitAnimation()
+{
 	if (HitAnim)
 	{
 		PlayAnimation(HitAnim, 0.f, 1);
 	}
 }
 
-void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem)
+void UFPSHUD::PlayKillAnimation()
+{
+	if (KillAnim)
+	{
+		PlayAnimation(KillAnim, 0.f, 1);
+	}
+}
+
+void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem, ENotificationType NotiType)
 {
 	if (!VB_NotificationBox) return;
 
@@ -56,7 +66,7 @@ void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem)
 
 	if (!NotiWidget) return;
 
-	NotiWidget->PlayItemGetAnimation(AddToItem);
+	NotiWidget->PlayItemNotiAnimation(AddToItem , NotiType);
 
 	VB_NotificationBox->AddChildToVerticalBox(NotiWidget);
 

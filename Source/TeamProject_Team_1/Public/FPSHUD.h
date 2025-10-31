@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "StatusIconType.h"
+#include "NotificationType.h"
 #include "Blueprint/UserWidget.h"
 #include "FPSHUD.generated.h"
 
@@ -61,9 +62,15 @@ public:
 	UPROPERTY(meta = (BindWidgetAnim), Transient)
 	UWidgetAnimation* HitAnim;
 
+	UPROPERTY(meta = (BindWidgetAnim), Transient)
+	UWidgetAnimation* KillAnim;
+
 	void PlayFireAnimation();
 
-	void ShowItemNotification(AFPSItemBase* AddToItem);
+	void PlayHitAnimation();
+	void PlayKillAnimation();
+
+	void ShowItemNotification(AFPSItemBase* AddToItem, ENotificationType NotiType);
 
 	void SetHealthBar();
 	void SetStaminaBar();
