@@ -51,9 +51,17 @@ protected:
 	UPROPERTY(meta = (BindWigdet))
 	UTextBlock* Text_Mission;
 
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_Ammo;
+
 	APlayerCharacter* CharacterRef;
 
 	virtual void NativeConstruct() override;
+
+	UFUNCTION()
+	void OnWeaponEquipped(AWeapon* NewWeapon);
+
+	AWeapon* WeaponRef;
 
 public:
 	UPROPERTY(meta = (BindWidgetAnim), Transient)
@@ -75,6 +83,7 @@ public:
 	void SetHealthBar();
 	void SetStaminaBar();
 	void SetMission();
+	void SetAmmo();
 
 	void SetIconVisibility(EStatusIconType IconType, bool bVisible);
 	

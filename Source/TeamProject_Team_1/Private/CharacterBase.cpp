@@ -11,13 +11,7 @@ void ACharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (WeaponClass)
-	{
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.Owner = this;
-		CurrentWeapon = GetWorld()->SpawnActor<AWeaponbase>(WeaponClass, SpawnParams);
-		AttachmentWeaponMeshes(CurrentWeapon);
-	}
+	EquipWeapon();
 }
 
 void ACharacterBase::Tick(float DeltaTime)
@@ -56,7 +50,17 @@ void ACharacterBase::AttachmentWeaponMeshes(AWeaponbase* Weapon)
 	Weapon->AttachToComponent(GetMesh(), AttachmentRule, ThirdPersonWeaponSocket);
 }
 
-void ACharacterBase::PlayAttackMontage(UAnimMontage* Montage, float PlayRate)
+void ACharacterBase::EquipWeapon()
+{
+	if (!WeaponClass) return;
+	
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	CurrentWeapon = GetWorld()->SpawnActor<AWeaponbase>(WeaponClass, SpawnParams);
+	AttachmentWeaponMeshes(CurrentWeapon);
+}
+
+void ACharacterBase::PlayMontage(UAnimMontage* Montage, float PlayRate)
 {
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 
@@ -65,6 +69,11 @@ void ACharacterBase::PlayAttackMontage(UAnimMontage* Montage, float PlayRate)
 	if (AnimInstance->Montage_IsPlaying(Montage)) return;
 
 	AnimInstance->Montage_Play(Montage,PlayRate);
+
+	if (FPSMeshComp)
+	{
+		FPSMeshComp->GetAnimInstance()->Montage_Play(Montage,PlayRate);	
+	}
 }
 
 

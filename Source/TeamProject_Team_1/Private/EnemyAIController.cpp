@@ -12,7 +12,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "CharacterBase.h"
+#include "EnemyBase.h"
 
 AEnemyAIController::AEnemyAIController()
 {
@@ -52,11 +52,6 @@ UBlackboardComponent* AEnemyAIController::GetBlackboardComp() const
 void AEnemyAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
-
-	if (InPawn)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("%s"), *InPawn->GetName());
-	}
 }
 
 void AEnemyAIController::BeginPlay()
@@ -79,14 +74,14 @@ void AEnemyAIController::BeginPlay()
 		);
 	}
 
-	AIChar = Cast<ACharacterBase>(GetPawn());
+	AIChar = Cast<AEnemyBase>(GetPawn());
+
+	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 }
 
 void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
-	
-	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
-	if (!Actor && Actor != PlayerPawn) return;
+	if (!Actor || Actor != PlayerPawn) return;
 
 	if (!BlackboardComp) return;
 
@@ -98,6 +93,7 @@ void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus
 		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), true);
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
 		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
+		AIChar->AlertNearbyEnemies(Actor);
 	}
 	else
 	{
@@ -106,4 +102,18 @@ void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), true);
 		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
 	}
+}
+
+void AEnemyAIController::OnAllyAlerted(AActor* InstigatorActor)
+{
+	if (!InstigatorActor || InstigatorActor != PlayerPawn) return;
+
+	if (!BlackboardComp) return;
+
+	if (!AIChar) return;
+
+	BlackboardComp->SetValueAsObject(TEXT("TargetActor"), InstigatorActor);
+	BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), true);
+	BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
+	AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
 }

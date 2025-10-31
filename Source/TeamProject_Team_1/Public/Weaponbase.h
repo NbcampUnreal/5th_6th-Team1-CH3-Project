@@ -26,6 +26,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
 	float GetRange();
 
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	virtual void Reload();
+
 	UFUNCTION()
 	virtual UMeshComponent* GetWeaponMesh() const PURE_VIRTUAL(AWeaponBase::GetWeaponMesh, return nullptr;);
 };

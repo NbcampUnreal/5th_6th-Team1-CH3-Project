@@ -20,3 +20,6 @@ float AWeaponbase::GetRange()
 	return Range;
 }
 
+void AWeaponbase::Reload()
+{
+}

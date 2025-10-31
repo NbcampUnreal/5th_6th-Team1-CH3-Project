@@ -15,7 +15,11 @@ class TEAMPROJECT_TEAM_1_API AEnemyBase : public ACharacterBase
 public:
 	AEnemyBase();
 
-protected:
+	UFUNCTION()
+	virtual void AlertNearbyEnemies(AActor* InstigatorActor);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Alert")
+	float AlertRadius = 1000.f;
 
 	virtual ~AEnemyBase() = default;
 

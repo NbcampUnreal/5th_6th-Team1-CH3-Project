@@ -31,19 +31,20 @@ APlayerCharacter::APlayerCharacter() :
 	MoveAction(nullptr),
 	JumpAction(nullptr),
 	SprintAction(nullptr),
-	LookAction(nullptr)
+	LookAction(nullptr),
+	ReloadAction(nullptr)
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FPS Mesh"));
+	FPSMeshComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FPS Mesh"));
 
-	SkeletalComp->SetupAttachment(GetMesh());
-	SkeletalComp->SetOnlyOwnerSee(true);
-	SkeletalComp->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::FirstPerson;
-	SkeletalComp->SetCollisionProfileName(FName("NoCollision"));
+	FPSMeshComp->SetupAttachment(GetMesh());
+	FPSMeshComp->SetOnlyOwnerSee(true);
+	FPSMeshComp->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::FirstPerson;
+	FPSMeshComp->SetCollisionProfileName(FName("NoCollision"));
 
 	CameraComp = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	CameraComp->SetupAttachment(SkeletalComp, FName("head"));
+	CameraComp->SetupAttachment(FPSMeshComp, FName("head"));
 	CameraComp->SetRelativeLocationAndRotation(FVector(-2.8f, 5.89f, 0.0f), FRotator(0.0f, 90.0f, -90.0f));
 	CameraComp->bUsePawnControlRotation = true;
 	CameraComp->bEnableFirstPersonFieldOfView = true;
@@ -66,6 +67,8 @@ APlayerCharacter::APlayerCharacter() :
 
 	ReduceStaminaValue = 1.f;
 	RestoreStaminaValue = 2.f;
+
+	EquipWeapon();
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -94,6 +97,8 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			EnhancedInputComponent->BindAction(InventoryAction, ETriggerEvent::Started, this, &APlayerCharacter::ToggleInventory);
 
 			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayerCharacter::Interact);
+
+			EnhancedInputComponent->BindAction(ReloadAction, ETriggerEvent::Started, this, &APlayerCharacter::DoReload);
 		}
 	}
 	else
@@ -144,7 +149,7 @@ void APlayerCharacter::AttachmentWeaponMeshes(AWeaponbase* Weapon)
 
 	const FAttachmentTransformRules AttachmentRule(EAttachmentRule::SnapToTarget, false);
 
-	Weapon->AttachToComponent(SkeletalComp, AttachmentRule, FirstPersonWeaponSocket);
+	Weapon->AttachToComponent(FPSMeshComp, AttachmentRule, FirstPersonWeaponSocket);
 }
 
 void APlayerCharacter::DoAim(float Yaw, float Pitch)
@@ -459,6 +464,26 @@ void APlayerCharacter::ResetInjectorValue()
 	UpdateMovementSpeed();
 }
 
+AWeapon* APlayerCharacter::GetWeaponRef()
+{
+	if (CurrentWeapon)
+	{
+		return Cast<AWeapon>(CurrentWeapon);
+	}
+
+	return nullptr;
+}
+
+void APlayerCharacter::EquipWeapon()
+{
+	Super::EquipWeapon();
+
+	if (CurrentWeapon)
+	{
+		OnWeaponEquipped.Broadcast(GetWeaponRef());
+	}
+}
+
 void APlayerCharacter::AddHealth(float amount)
 {
 	HP = FMath::Clamp(HP + amount, 0.0f, MaxHP);
@@ -508,6 +533,11 @@ void APlayerCharacter::Interact()
 		}
 
 	}
+}
+
+void APlayerCharacter::DoReload()
+{
+	CurrentWeapon->Reload();
 }
 
 void APlayerCharacter::ToggleInventory()

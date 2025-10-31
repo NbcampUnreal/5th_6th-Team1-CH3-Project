@@ -42,6 +42,8 @@ void AWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 
+	CurrentBullet = MaxBullet;
+
 	OwnerPawn = Cast<APawn>(GetOwner());
 	Controller = Cast<AController>(OwnerPawn->GetController());
 	PC = Cast<APlayerController>(Controller);
@@ -94,13 +96,45 @@ void AWeapon::Tick(float DeltaTime)
 	}
 }
 
+void AWeapon::OnReloadMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	if (Montage != ReloadMontage) return;
+
+	if (!bInterrupted)
+	{
+		OnReloadFinished();
+	}
+}
+
+void AWeapon::OnReloadFinished()
+{
+	CurrentBullet = MaxBullet;
+	bIsReload = false;
+
+	if (PC)
+	{
+		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(PC);
+
+		if (PlayerController)
+		{
+			PlayerController->HUDWidgetRef->SetAmmo();
+		}
+
+	}
+}
+
 void AWeapon::Fire()
 {
 	if (!OwnerPawn) return;
 	if (!Controller) return;
 
+	if (CurrentBullet == 0) return;
+
+	--CurrentBullet;
+
 	FVector EyeLocation;
 	FRotator EyeRotation;
+
 	if (PC)
 	{
 		PC->GetPlayerViewPoint(EyeLocation, EyeRotation);
@@ -109,6 +143,7 @@ void AWeapon::Fire()
 		if (PlayerController)
 		{
 			PlayerController->HUDWidgetRef->PlayFireAnimation();
+			PlayerController->HUDWidgetRef->SetAmmo();
 		}
 		
 	}
@@ -133,7 +168,7 @@ void AWeapon::Fire()
 		HitResult,
 		EyeLocation,
 		TraceEnd,
-		ECC_Visibility,
+		ECC_GameTraceChannel1,
 		QueryParams
 	);
 
@@ -174,8 +209,8 @@ void AWeapon::Fire()
 
 void AWeapon::StartAttack()
 {
-	if (IsFiring) return;
-	IsFiring = true;
+	if (bIsFire || bIsReload) return;
+	bIsFire = true;
 	Fire();
 	GetWorldTimerManager().SetTimer(
 		TimerHandle_TimeBetweenShots,
@@ -188,8 +223,9 @@ void AWeapon::StartAttack()
 
 void AWeapon::StopAttack()
 {
+	if (bIsReload) return;
 	GetWorldTimerManager().ClearTimer(TimerHandle_TimeBetweenShots);
-	IsFiring = false;
+	bIsFire = false;
 	ContinuousShotCount = 0;
 }
 
@@ -199,4 +235,26 @@ void AWeapon::Applyrecoil()
 	if (!PC) return;
 	CurrentRecoilPitch = RecoilPitch;
 	CurrentRecoilYaw = FMath::RandRange(-RecoilYawMax, RecoilYawMax);
+}
+
+void AWeapon::Reload()
+{
+	StopAttack();
+	bIsReload = true;
+	ACharacterBase* CharacterBase = Cast<ACharacterBase>(OwnerPawn);
+	if (CharacterBase)
+	{
+		if (ReloadMontage) 
+		{
+			CharacterBase->PlayMontage(ReloadMontage);
+		}
+	}
+
+	UAnimInstance* ThirdAnim = CharacterBase->GetMesh()->GetAnimInstance();
+	if (ThirdAnim)
+	{
+		FOnMontageEnded EndDelegate;
+		EndDelegate.BindUObject(this, &AWeapon::OnReloadMontageEnded);
+		ThirdAnim->Montage_SetEndDelegate(EndDelegate, ReloadMontage);
+	}
 }

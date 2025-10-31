@@ -36,7 +36,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	float Damage = 20.f;
 
-
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Montage")
+	UAnimMontage* ReloadMontage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	TSubclassOf<UDamageType> DamageType;
@@ -50,7 +51,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	FRotator TargetRot;
 
-	
 
 	APawn* OwnerPawn;
 	AController* Controller;
@@ -65,9 +65,12 @@ public:
 
 	virtual void StopAttack() override;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	int32 MaxBullet = 30;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	int32 CurrentBullet;
 
-public:
 	FTimerHandle TimerHandle_TimeBetweenShots;
 	float TimeBetweensShots = 60.f / RateOfFire;
 
@@ -84,8 +87,8 @@ public:
 	float RecoilYawMax = 0.3f;
 	float CurrentRecoilYaw = 0.f;
 
-	bool IsFiring = false;
-
+	bool bIsFire = false;
+	bool bIsReload = false;
 
 	float InterpSpeed = 30.f;
 
@@ -97,6 +100,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Weapon|recoil")
 	void Applyrecoil();
 
+	virtual void Reload() override;
+
 	virtual void Tick(float DeltaTime);
+
+	UFUNCTION()
+	void OnReloadMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+
+	UFUNCTION()
+	void OnReloadFinished();
 
 };
