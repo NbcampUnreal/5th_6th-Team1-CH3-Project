@@ -6,8 +6,6 @@
 #include "CharacterBase.h"
 #include "PlayerCharacter.generated.h"
 
-
-
 class AWeapon;
 class USpringArmComponent;
 class UCameraComponent;
@@ -19,6 +17,7 @@ class UInventoryWidget;
 class AFPSPlayerController;
 struct FInputActionValue;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWeaponEquipped, AWeapon*, NewWeapon);
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API APlayerCharacter : public ACharacterBase
@@ -174,6 +173,14 @@ public:
 	float InjectorAmount = 0.f;
 
 	FTimerHandle InjectorResetTimer;
+
+	UPROPERTY(BlueprintAssignable, Category = "Event")
+	FOnWeaponEquipped OnWeaponEquipped;
+
+	UFUNCTION()
+	AWeapon* GetWeaponRef();
+
+	virtual void EquipWeapon() override;
 
 protected:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "State")

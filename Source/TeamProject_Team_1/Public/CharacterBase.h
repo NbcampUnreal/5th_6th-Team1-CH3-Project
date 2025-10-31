@@ -42,6 +42,8 @@ public:
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);
 
+	virtual void EquipWeapon();
+
 	UPROPERTY(EditAnywhere, Category = "Weapons")
 	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
 

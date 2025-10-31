@@ -4,6 +4,7 @@
 #include "FPSItemBase.h"
 #include "NotificationWidget.h"
 #include "StatusIconType.h"
+#include "Weapon.h"
 #include "Animation/WidgetAnimation.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/TextBlock.h"
@@ -22,14 +23,20 @@ void UFPSHUD::NativeConstruct()
 		CharacterRef = Cast<APlayerCharacter>(PlayerController->GetPawn());
 	}
 
-	if (!CharacterRef)
+	if (CharacterRef)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("CharacterRef is nullptr in SetHealthBar"));
+		CharacterRef->OnWeaponEquipped.AddDynamic(this, &UFPSHUD::OnWeaponEquipped);
 	}
 
 	SetHealthBar();
 	SetStaminaBar();
 	SetMission();
+}
+
+void UFPSHUD::OnWeaponEquipped(AWeapon* NewWeapon)
+{
+	WeaponRef = NewWeapon;
+	SetAmmo();
 }
 
 void UFPSHUD::PlayFireAnimation()
@@ -38,15 +45,25 @@ void UFPSHUD::PlayFireAnimation()
 	{
 		PlayAnimation(FireSpreadAnim, 0.f, 1);
 	}
+}
 
-	//test
+void UFPSHUD::PlayHitAnimation()
+{
 	if (HitAnim)
 	{
 		PlayAnimation(HitAnim, 0.f, 1);
 	}
 }
 
-void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem)
+void UFPSHUD::PlayKillAnimation()
+{
+	if (KillAnim)
+	{
+		PlayAnimation(KillAnim, 0.f, 1);
+	}
+}
+
+void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem, ENotificationType NotiType)
 {
 	if (!VB_NotificationBox) return;
 
@@ -56,7 +73,7 @@ void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem)
 
 	if (!NotiWidget) return;
 
-	NotiWidget->PlayItemGetAnimation(AddToItem);
+	NotiWidget->PlayItemNotiAnimation(AddToItem , NotiType);
 
 	VB_NotificationBox->AddChildToVerticalBox(NotiWidget);
 
@@ -124,6 +141,19 @@ void UFPSHUD::SetMission()
 		return;
 
 	Text_Mission->SetText(FText::Format(FText::FromString(TEXT("$ {0}/100")), FText::AsNumber(CharacterRef->GetMoney())));
+}
+
+void UFPSHUD::SetAmmo()
+{
+	if (!WeaponRef) return;
+	
+	if (Text_Ammo)
+	{
+		Text_Ammo->SetText(FText::Format(
+			FText::FromString(TEXT("{0}/{1}")), 
+			FText::AsNumber(CharacterRef->GetWeaponRef()->CurrentBullet), 
+			FText::AsNumber(CharacterRef->GetWeaponRef()->MaxBullet)));
+	}
 }
 
 void UFPSHUD::SetIconVisibility(EStatusIconType IconType, bool bVisible)

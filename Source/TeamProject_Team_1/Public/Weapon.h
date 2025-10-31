@@ -51,11 +51,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	FRotator TargetRot;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	int32 MaxBullet = 30;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	int32 CurrentBullet;
 
 	APawn* OwnerPawn;
 	AController* Controller;
@@ -70,9 +65,12 @@ public:
 
 	virtual void StopAttack() override;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	int32 MaxBullet = 30;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	int32 CurrentBullet;
 
-public:
 	FTimerHandle TimerHandle_TimeBetweenShots;
 	float TimeBetweensShots = 60.f / RateOfFire;
 
