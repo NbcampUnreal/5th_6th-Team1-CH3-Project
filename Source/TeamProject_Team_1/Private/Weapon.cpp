@@ -13,6 +13,7 @@
 #include "FPSPlayerController.h"
 #include "AIController.h"
 #include "FPSHUD.h"
+#include "Components/DecalComponent.h"
 
 AWeapon::AWeapon()
 {
@@ -57,6 +58,7 @@ void AWeapon::BeginPlay()
 		this->AC = AC;
 		UE_LOG(LogTemp, Error, TEXT("AC is ON"));
 	}
+	
 }
 
 
@@ -191,7 +193,7 @@ void AWeapon::Fire()
 		TraceEnd = HitResult.ImpactPoint;
 
 
-		UGameplayStatics::SpawnDecalAtLocation(
+		auto Decal = UGameplayStatics::SpawnDecalAtLocation(
 			GetWorld(),
 			BulletHoleDecalMaterial, 
 			FVector(5.f, 5.f, 5.f),  
@@ -199,6 +201,11 @@ void AWeapon::Fire()
 			HitResult.ImpactNormal.Rotation(),
 			10.f
 		);
+
+		if (Decal)
+		{
+			Decal->SetFadeScreenSize(0.002f);
+		}
 		/*if (ImpactEffect)
 		{
 			UGameplayStatics::SpawnEmitterAtLocation(
