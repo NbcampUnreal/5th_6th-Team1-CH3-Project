@@ -58,4 +58,7 @@ public:
 
 	UFUNCTION()
 	void OnAllyAlerted(AActor* InstigatorActor);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	bool IsAlerted;
 };

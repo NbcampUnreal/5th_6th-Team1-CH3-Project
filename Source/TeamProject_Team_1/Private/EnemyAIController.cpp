@@ -94,9 +94,13 @@ void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
 		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
 		AIChar->AlertNearbyEnemies(Actor);
+		AIChar->SetAlerted(true);
 	}
 	else
 	{
+		AIChar->SetClearAlert();
+		if (AIChar->bIsAlerted) return;
+
 		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
 		BlackboardComp->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation());
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), true);
@@ -112,8 +116,11 @@ void AEnemyAIController::OnAllyAlerted(AActor* InstigatorActor)
 
 	if (!AIChar) return;
 
+	AIChar->SetAlerted(true);
+
 	BlackboardComp->SetValueAsObject(TEXT("TargetActor"), InstigatorActor);
 	BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), true);
 	BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
 	AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
+	
 }
