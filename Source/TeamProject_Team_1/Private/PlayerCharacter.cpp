@@ -67,6 +67,8 @@ APlayerCharacter::APlayerCharacter() :
 
 	ReduceStaminaValue = 1.f;
 	RestoreStaminaValue = 2.f;
+
+	EquipWeapon();
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -460,6 +462,26 @@ void APlayerCharacter::ResetInjectorValue()
 	PlayerControllerRef->HUDWidgetRef->SetIconVisibility(EStatusIconType::StaminaUp, false);
 
 	UpdateMovementSpeed();
+}
+
+AWeapon* APlayerCharacter::GetWeaponRef()
+{
+	if (CurrentWeapon)
+	{
+		return Cast<AWeapon>(CurrentWeapon);
+	}
+
+	return nullptr;
+}
+
+void APlayerCharacter::EquipWeapon()
+{
+	Super::EquipWeapon();
+
+	if (CurrentWeapon)
+	{
+		OnWeaponEquipped.Broadcast(GetWeaponRef());
+	}
 }
 
 void APlayerCharacter::AddHealth(float amount)

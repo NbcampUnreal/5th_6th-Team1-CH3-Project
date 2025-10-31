@@ -2,11 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "NotificationType.h"
 #include "NotificationWidget.generated.h"
 
 class UTextBlock;
 class UWidgetAnimation;
 class UImage;
+class UBorder;
 class AFPSItemBase;
 
 UCLASS()
@@ -21,9 +23,12 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UImage* IMG_Icon;
 
+	UPROPERTY(meta = (BindWidget))
+	UBorder* BackgroundBorder;
+
 public:
 	UPROPERTY(Transient, meta = (BindWidgetAnim))
 	UWidgetAnimation* SlideOpenAnim;
 	
-	void PlayItemGetAnimation(AFPSItemBase* AddToItem);
+	void PlayItemNotiAnimation(AFPSItemBase* AddToItem, ENotificationType NotiType);
 };

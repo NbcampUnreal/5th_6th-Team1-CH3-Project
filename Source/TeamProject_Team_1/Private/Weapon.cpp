@@ -109,6 +109,17 @@ void AWeapon::OnReloadFinished()
 {
 	CurrentBullet = MaxBullet;
 	bIsReload = false;
+
+	if (PC)
+	{
+		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(PC);
+
+		if (PlayerController)
+		{
+			PlayerController->HUDWidgetRef->SetAmmo();
+		}
+
+	}
 }
 
 void AWeapon::Fire()
@@ -131,6 +142,7 @@ void AWeapon::Fire()
 		if (PlayerController)
 		{
 			PlayerController->HUDWidgetRef->PlayFireAnimation();
+			PlayerController->HUDWidgetRef->SetAmmo();
 		}
 		
 	}

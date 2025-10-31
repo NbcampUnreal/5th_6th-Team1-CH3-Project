@@ -11,13 +11,7 @@ void ACharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (WeaponClass)
-	{
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.Owner = this;
-		CurrentWeapon = GetWorld()->SpawnActor<AWeaponbase>(WeaponClass, SpawnParams);
-		AttachmentWeaponMeshes(CurrentWeapon);
-	}
+	EquipWeapon();
 }
 
 void ACharacterBase::Tick(float DeltaTime)
@@ -54,6 +48,16 @@ void ACharacterBase::AttachmentWeaponMeshes(AWeaponbase* Weapon)
 	const FAttachmentTransformRules AttachmentRule(EAttachmentRule::SnapToTarget, false);
 
 	Weapon->AttachToComponent(GetMesh(), AttachmentRule, ThirdPersonWeaponSocket);
+}
+
+void ACharacterBase::EquipWeapon()
+{
+	if (!WeaponClass) return;
+	
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	CurrentWeapon = GetWorld()->SpawnActor<AWeaponbase>(WeaponClass, SpawnParams);
+	AttachmentWeaponMeshes(CurrentWeapon);
 }
 
 void ACharacterBase::PlayMontage(UAnimMontage* Montage, float PlayRate)

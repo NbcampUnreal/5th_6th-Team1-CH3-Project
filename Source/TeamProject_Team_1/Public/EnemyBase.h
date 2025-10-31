@@ -36,4 +36,11 @@ public:
 	float AlertRadius = 1000.f;
 
 	virtual ~AEnemyBase() = default;
+
+	virtual float TakeDamage(
+		float DamageAmount,
+		struct FDamageEvent const& DamageEvent,
+		AController* EventInstigator,
+		AActor* DamageCauser
+	)override;
 };

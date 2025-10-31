@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "StatusIconType.h"
+#include "NotificationType.h"
 #include "Blueprint/UserWidget.h"
 #include "FPSHUD.generated.h"
 
@@ -50,9 +51,17 @@ protected:
 	UPROPERTY(meta = (BindWigdet))
 	UTextBlock* Text_Mission;
 
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_Ammo;
+
 	APlayerCharacter* CharacterRef;
 
 	virtual void NativeConstruct() override;
+
+	UFUNCTION()
+	void OnWeaponEquipped(AWeapon* NewWeapon);
+
+	AWeapon* WeaponRef;
 
 public:
 	UPROPERTY(meta = (BindWidgetAnim), Transient)
@@ -61,13 +70,20 @@ public:
 	UPROPERTY(meta = (BindWidgetAnim), Transient)
 	UWidgetAnimation* HitAnim;
 
+	UPROPERTY(meta = (BindWidgetAnim), Transient)
+	UWidgetAnimation* KillAnim;
+
 	void PlayFireAnimation();
 
-	void ShowItemNotification(AFPSItemBase* AddToItem);
+	void PlayHitAnimation();
+	void PlayKillAnimation();
+
+	void ShowItemNotification(AFPSItemBase* AddToItem, ENotificationType NotiType);
 
 	void SetHealthBar();
 	void SetStaminaBar();
 	void SetMission();
+	void SetAmmo();
 
 	void SetIconVisibility(EStatusIconType IconType, bool bVisible);
 	
