@@ -119,7 +119,7 @@ void AWeapon::Fire()
 	if (CurrentBullet == 0) return;
 
 	--CurrentBullet;
-
+	++ContinuousShotCount;
 	FVector EyeLocation;
 	FRotator EyeRotation;
 
@@ -140,7 +140,8 @@ void AWeapon::Fire()
 		EyeRotation = OwnerPawn->GetActorRotation();
 	}
 
-	float HalfRad = FMath::DegreesToRadians(SpreadDegrees * 0.5);
+	CurrentSpreadDegrees = FMath::Clamp(SpreadDegrees + ContinuousShotCount, SpreadDegrees, 15.f);
+	float HalfRad = FMath::DegreesToRadians(CurrentSpreadDegrees * 0.5);
 	FVector ShotDirection = FMath::VRandCone(EyeRotation.Vector(), HalfRad);
 
 	FVector TraceEnd = EyeLocation + (ShotDirection * Range);
@@ -177,7 +178,16 @@ void AWeapon::Fire()
 
 		TraceEnd = HitResult.ImpactPoint;
 
-		if (ImpactEffect)
+
+		UGameplayStatics::SpawnDecalAtLocation(
+			GetWorld(),
+			BulletHoleDecalMaterial, 
+			FVector(5.f, 5.f, 5.f),  
+			HitResult.ImpactPoint,  
+			HitResult.ImpactNormal.Rotation(),
+			10.f
+		);
+		/*if (ImpactEffect)
 		{
 			UGameplayStatics::SpawnEmitterAtLocation(
 				GetWorld(),
@@ -185,7 +195,7 @@ void AWeapon::Fire()
 				HitResult.ImpactPoint,
 				HitResult.ImpactNormal.Rotation()
 			);
-		}
+		}*/
 
 		UE_LOG(LogTemp, Error, TEXT("Hit %s"), *HitActor->GetName());
 	}
