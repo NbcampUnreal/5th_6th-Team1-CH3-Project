@@ -41,6 +41,16 @@ void UNotificationWidget::PlayItemNotiAnimation(AFPSItemBase* AddToItem, ENotifi
 			BackgroundBorder->SetBrushColor(FLinearColor(0.f, 1.f, 0.f, 0.3f));
 		}
 		break;
+	case ENotificationType::NoSpace:
+		if (Text_ItemName)
+		{
+			Text_ItemName->SetText(FText::FromString(TEXT("Not Enough Space")));
+		}
+
+		if (BackgroundBorder)
+		{
+			BackgroundBorder->SetBrushColor(FLinearColor(1.f, 0.f, 0.f, 0.3f));
+		}
 	default:
 		break;
 	}

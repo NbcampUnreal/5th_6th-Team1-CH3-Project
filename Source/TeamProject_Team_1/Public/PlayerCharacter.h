@@ -9,6 +9,8 @@
 class AWeapon;
 class USpringArmComponent;
 class UCameraComponent;
+class UTimelineComponent;
+class UCurveFloat;
 class UInputAction;
 class UAIPerceptionStimuliSourceComponent;
 class UInventoryComponent;
@@ -33,8 +35,24 @@ public:
 	UPROPERTY(EditAnywhere)
 	UInventoryComponent* InventoryComponent;
 
+	UPROPERTY(EditAnywhere, Category = "DeathCam")
+	USpringArmComponent* DeathCamSpringArm;
+
+	UPROPERTY(EditAnywhere, Category = "DeathCam")
+	UCameraComponent* DeathCam;
+
+	UPROPERTY(EditAnywhere)
+	UTimelineComponent* DeathCamTimeline;
+
+	UPROPERTY(EditAnywhere, Category = "DeathCam|Timeline")
+	UCurveFloat* ArmLengthCurve;
+
+	UFUNCTION()
+	void TimelineProgress(float Value);
+
 	UPROPERTY(EditAnywhere, Category = "UI")
 	TSubclassOf<UUserWidget> ItemWidgetClass;
+
 	UItemWidget* ItemWidget;
 	UInventoryWidget* InventoryWidget;
 
@@ -67,6 +85,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* ReloadAction;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* KillTest;
 
 	UPROPERTY(EditAnywhere, Category = "UI")
 	TSubclassOf<UUserWidget> InventoryWidgetClass;
@@ -219,6 +240,12 @@ protected:
 	FTimerHandle TimerHandle_InteractDelay;
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon) override;
+
+	void Die() override;
+
+	void OnSlowMotionEnd();
+
+	FTimerHandle SlowMotionHandle;
 
 	//shop
 	float Money = 0;

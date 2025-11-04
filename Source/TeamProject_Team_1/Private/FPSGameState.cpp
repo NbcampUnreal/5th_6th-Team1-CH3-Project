@@ -3,6 +3,8 @@
 
 #include "FPSGameState.h"
 #include "FPSGameInstance.h"
+#include "FPSPlayerController.h"
+#include "FPSHUD.h"
 #include "BaseSpawnVolume.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/TextBlock.h"
@@ -19,16 +21,7 @@ AFPSGameState::AFPSGameState()
 void AFPSGameState::BeginPlay()
 {
 	Super::BeginPlay();
-
 	StartLevel();
-
-    GetWorldTimerManager().SetTimer(
-        HUDUpdateTimerHandle,
-        this,
-        &AFPSGameState::UpdateHUD,
-        0.1f,
-        true
-    );
 }
 
 int32 AFPSGameState::GetMoney() const
@@ -43,15 +36,6 @@ void AFPSGameState::AddToMoney(int32 Amount)
 
 void AFPSGameState::StartLevel()
 {
-
-    /*if (APlayerController* PlayerController = GetWorld()->GetFirstPlayerController())
-    {
-        if (AFPSPlayerController* FPSPlayerController = Cast<AFPSPlayerController>(PlayerController))
-        {
-            FPSPlayerController->ShowGameHUD();
-        }
-    }*/
-
     if (UGameInstance* GameInstance = GetGameInstance())
     {
         UFPSGameInstance* FPSGameInstance = Cast<UFPSGameInstance>(GameInstance);
@@ -61,7 +45,9 @@ void AFPSGameState::StartLevel()
         }
     }
 
-    
+    PlayGameStartSound();
+
+    StartTimer(TimerTime);
 }
 
 void AFPSGameState::EndLevel()
@@ -89,9 +75,46 @@ void AFPSGameState::OnGameOver()
 {
     UFPSGameInstance* GI = UFPSGameInstance::Get(this);
     if (!GI) return;
-
 }
 
-void AFPSGameState::UpdateHUD()
+void AFPSGameState::PlayGameStartSound()
 {
+    if (GameStartSound)
+    {
+        UGameplayStatics::PlaySound2D(GetWorld(), GameStartSound, 1.f);
+    }
+}
+
+void AFPSGameState::CountdownTick()
+{
+    if (RemainingTime > 0)
+    {
+        --RemainingTime;
+        OnTimerUpdated.Broadcast(RemainingTime);
+    }
+    else
+    {
+        GetWorldTimerManager().ClearTimer(TimerHanlde_Countdown);
+        OnTimerUpdated.Broadcast(0);
+
+        if (APlayerController* PlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+        {
+            if (AFPSPlayerController* PC = Cast<AFPSPlayerController>(PlayerController))
+            {
+                PC->ShowGameOverUI();
+            }
+        }
+    }
+}
+
+void AFPSGameState::StartTimer(int32 TotalTime)
+{
+    RemainingTime = TotalTime;
+    GetWorldTimerManager().SetTimer(
+        TimerHanlde_Countdown,
+        this,
+        &AFPSGameState::CountdownTick,
+        1.f,
+        true
+    );
 }
