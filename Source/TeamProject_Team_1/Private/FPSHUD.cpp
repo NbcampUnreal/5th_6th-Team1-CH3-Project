@@ -5,6 +5,7 @@
 #include "NotificationWidget.h"
 #include "StatusIconType.h"
 #include "Weapon.h"
+#include "FPSGameState.h"
 #include "Animation/WidgetAnimation.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/TextBlock.h"
@@ -28,9 +29,29 @@ void UFPSHUD::NativeConstruct()
 		CharacterRef->OnWeaponEquipped.AddDynamic(this, &UFPSHUD::OnWeaponEquipped);
 	}
 
+	if (AFPSGameState* GameState = Cast<AFPSGameState>(UGameplayStatics::GetGameState(this)))
+	{
+		GameState->OnTimerUpdated.AddDynamic(this, &UFPSHUD::OnTimerUpdated);
+
+		OnTimerUpdated(GameState->TimerTime);
+	}
+
 	SetHealthBar();
 	SetStaminaBar();
 	SetMission();
+}
+
+void UFPSHUD::OnTimerUpdated(int32 RemainingTime)
+{
+	int32 Min = RemainingTime / 60;
+	int32 Sec = RemainingTime % 60;
+
+	FString FormatTime = FString::Printf(TEXT("%02d:%02d"), Min, Sec);
+
+	if (Text_Time)
+	{
+		Text_Time->SetText(FText::FromString(FormatTime));
+	}
 }
 
 void UFPSHUD::OnWeaponEquipped(AWeapon* NewWeapon)
@@ -53,6 +74,11 @@ void UFPSHUD::PlayHitAnimation()
 	{
 		PlayAnimation(HitAnim, 0.f, 1);
 	}
+
+	if (HitSound)
+	{
+		UGameplayStatics::PlaySound2D(GetWorld(), HitSound, 1.f);
+	}
 }
 
 void UFPSHUD::PlayKillAnimation()
@@ -60,6 +86,40 @@ void UFPSHUD::PlayKillAnimation()
 	if (KillAnim)
 	{
 		PlayAnimation(KillAnim, 0.f, 1);
+	}
+
+	if (KillSound)
+	{
+		UGameplayStatics::PlaySound2D(GetWorld(), KillSound, 1.f);
+	}
+}
+
+void UFPSHUD::PlayDamageAnimation()
+{
+	if (DamageAnim)
+	{
+		PlayAnimation(DamageAnim, 0.f, 1);
+	}
+
+	if (KillSound)
+	{
+		UGameplayStatics::PlaySound2D(GetWorld(), TakeDamageSound, 1.f);
+	}
+}
+
+void UFPSHUD::PlaySellSound()
+{
+	if (SellSound)
+	{
+		UGameplayStatics::PlaySound2D(GetWorld(), SellSound, 1.f);
+	}
+}
+
+void UFPSHUD::PlayInventorySound()
+{
+	if (InventorySound)
+	{
+		UGameplayStatics::PlaySound2D(GetWorld(), InventorySound, 1.f);
 	}
 }
 

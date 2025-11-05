@@ -12,6 +12,5 @@ AFPSGameMode::AFPSGameMode()
 {
 	DefaultPawnClass = AFPSGameMode::StaticClass();
 	GameStateClass = AFPSGameState::StaticClass();
-
 	//PlayerControllerClass = AFPSPlayerController::StaticClass();
 }

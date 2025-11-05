@@ -25,6 +25,7 @@
 #include "FPSHUD.h"
 #include "Components/VerticalBox.h"
 #include "StatusIconType.h"
+#include "Components/TimelineComponent.h"
 
 
 APlayerCharacter::APlayerCharacter() :
@@ -51,6 +52,20 @@ APlayerCharacter::APlayerCharacter() :
 	CameraComp->bEnableFirstPersonScale = true;
 	CameraComp->FirstPersonFieldOfView = 70.0f;
 	CameraComp->FirstPersonScale = 0.6f;
+
+	DeathCamSpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("DeathCamSpringArm"));
+	DeathCamSpringArm->SetupAttachment(RootComponent);
+	DeathCamSpringArm->TargetArmLength = 0.f;
+
+	DeathCam = CreateDefaultSubobject<UCameraComponent>(TEXT("DeathCam"));
+	DeathCam->SetupAttachment(DeathCamSpringArm);
+
+	DeathCamSpringArm->bUsePawnControlRotation = false;
+	DeathCamSpringArm->bInheritPitch = false;
+	DeathCamSpringArm->bInheritYaw = false;
+	DeathCamSpringArm->bInheritRoll = false;
+
+	DeathCamTimeline = CreateDefaultSubobject<UTimelineComponent>(TEXT("DeathCamTimeline"));
 
 	GetMesh()->SetOwnerNoSee(true);
 	GetMesh()->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::WorldSpaceRepresentation;
@@ -99,6 +114,8 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayerCharacter::Interact);
 
 			EnhancedInputComponent->BindAction(ReloadAction, ETriggerEvent::Started, this, &APlayerCharacter::DoReload);
+
+			EnhancedInputComponent->BindAction(KillTest, ETriggerEvent::Started, this, &APlayerCharacter::Die);
 		}
 	}
 	else
@@ -115,6 +132,13 @@ void APlayerCharacter::BeginPlay()
 	{
 		StimuliSource->RegisterForSense(TSubclassOf<UAISense_Sight>());
 		StimuliSource->RegisterWithPerceptionSystem();
+	}
+
+	if (ArmLengthCurve)
+	{
+		FOnTimelineFloat ProgressFunction;
+		ProgressFunction.BindUFunction(this, FName("TimelineProgress"));
+		DeathCamTimeline->AddInterpFloat(ArmLengthCurve, ProgressFunction);
 	}
 
 	GetPlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
@@ -405,6 +429,8 @@ float APlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Damag
 	if (PlayerControllerRef)
 	{
 		PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+
+		PlayerControllerRef->HUDWidgetRef->PlayDamageAnimation();
 	}
 
 	return ActualDamage;
@@ -547,6 +573,8 @@ void APlayerCharacter::ToggleInventory()
 		InventoryWidget->SetVisibility(ESlateVisibility::Visible);
 		PlayerControllerRef->SetInputMode(FInputModeGameAndUI());
 		PlayerControllerRef->SetShowMouseCursor(true);
+
+		PlayerControllerRef->HUDWidgetRef->PlayInventorySound();
 	}
 	else
 	{
@@ -564,5 +592,47 @@ void APlayerCharacter::ToggleInventory()
 		InventoryWidget->SetVisibility(ESlateVisibility::Collapsed);
 		PlayerControllerRef->SetInputMode(FInputModeGameOnly());
 		PlayerControllerRef->SetShowMouseCursor(false);
+	}
+}
+
+void APlayerCharacter::Die()
+{
+	if (!PlayerControllerRef) return;
+
+	CameraComp->Deactivate();
+	DeathCam->Activate();
+
+	PlayerControllerRef->SetInputMode(FInputModeUIOnly());
+
+	PlayerControllerRef->SetViewTargetWithBlend(this, 0.0f);
+
+	UGameplayStatics::SetGlobalTimeDilation(GetWorld(), 0.3f);
+
+	if (DeathCamTimeline && ArmLengthCurve)
+	{
+		DeathCamTimeline->PlayFromStart();
+	}
+
+	GetWorldTimerManager().SetTimer(
+		SlowMotionHandle,
+		this,
+		&APlayerCharacter::OnSlowMotionEnd,
+		1.f,
+		false
+	);
+}
+
+void APlayerCharacter::OnSlowMotionEnd()
+{
+	UGameplayStatics::SetGlobalTimeDilation(GetWorld(), 1.f);
+
+	PlayerControllerRef->ShowGameOverUI();
+}
+
+void APlayerCharacter::TimelineProgress(float Value)
+{
+	if (DeathCamSpringArm)
+	{
+		DeathCamSpringArm->TargetArmLength = FMath::Lerp(0.f, 300.f, Value);
 	}
 }

@@ -9,5 +9,6 @@ enum class ENotificationType : uint8
 {
 	Get,
 	Sell,
-	Use
+	Use,
+	NoSpace
 };
