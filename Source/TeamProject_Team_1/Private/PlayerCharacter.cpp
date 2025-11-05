@@ -424,7 +424,9 @@ void APlayerCharacter::UpdateMovementSpeed()
 
 float APlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
+	if (IsDying) return 0;
 	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
 
 	if (PlayerControllerRef)
 	{
@@ -598,7 +600,9 @@ void APlayerCharacter::ToggleInventory()
 void APlayerCharacter::Die()
 {
 	if (!PlayerControllerRef) return;
+	if (IsDying) return;
 
+	IsDying = true;
 	CameraComp->Deactivate();
 	DeathCam->Activate();
 

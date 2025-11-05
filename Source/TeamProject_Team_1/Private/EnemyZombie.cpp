@@ -5,7 +5,7 @@
 
 AEnemyZombie::AEnemyZombie()
 {
-	WalkSpeed = 100.f;
+	WalkSpeed = 50.f;
 	WalkMultiplyer = 1.5f;
 
 	AIControllerClass = AEnemyAIController::StaticClass();
@@ -13,6 +13,8 @@ AEnemyZombie::AEnemyZombie()
 
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	ThirdPersonWeaponSocket = FName("WeaponSocket");
 }
 
 void AEnemyZombie::BeginPlay()

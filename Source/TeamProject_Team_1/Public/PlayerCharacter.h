@@ -245,6 +245,8 @@ protected:
 
 	void OnSlowMotionEnd();
 
+	bool IsDying = false;
+
 	FTimerHandle SlowMotionHandle;
 
 	//shop
