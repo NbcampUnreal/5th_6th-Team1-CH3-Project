@@ -1,0 +1,93 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "AssassinAIController.h"
+#include "BehaviorTree/BehaviorTree.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "EnemyAssassin.h"
+#include "GameFramework/CharacterMovementComponent.h"
+
+AAssassinAIController::AAssassinAIController()
+{
+	BlackboardComp = CreateDefaultSubobject<UBlackboardComponent>(TEXT("Blackboard"));
+}
+
+void AAssassinAIController::StartBehaviorTree()
+{
+	if (BehaviorTreeAsset)
+	{
+		RunBehaviorTree(BehaviorTreeAsset);
+	}
+}
+
+void AAssassinAIController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+}
+
+void AAssassinAIController::BeginPlay()
+{
+	Super::BeginPlay();
+
+	AIChar = Cast<AEnemyBase>(GetPawn());
+
+	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+	if (BlackboardComp)
+	{
+		BlackboardComp->SetValueAsObject(TEXT("TargetActor"), PlayerPawn);
+		BlackboardComp->SetValueAsBool(TEXT("bIsInAttackRange"), false);
+		BlackboardComp->SetValueAsBool(TEXT("bShouldFlee"), false);
+
+		StartBehaviorTree();
+	}
+}
+
+bool AAssassinAIController::IsVisibleToPlayer()
+{
+	APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+	if (!PC) return false;
+	ACharacterBase* Player = Cast<ACharacterBase>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
+	if (!Player) return false;
+	AEnemyBase* Enemy = Cast<AEnemyBase>(GetPawn());
+	if (!Enemy) return false;
+
+	FVector CamLoc;
+	FRotator CamRot;
+	PC->GetPlayerViewPoint(CamLoc, CamRot);
+
+	FVector ToEnemy = (Enemy->GetActorLocation() - CamLoc).GetSafeNormal();
+	float Dot = FVector::DotProduct(CamRot.Vector(), ToEnemy);
+	bool bInViewAngle = Dot > 0.173f;
+
+	if (!bInViewAngle)
+		return false;
+
+	FHitResult Hit;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(Enemy);
+	Params.bTraceComplex = true;
+
+	GetWorld()->LineTraceSingleByChannel(
+		Hit,
+		Enemy->GetActorLocation(),
+		CamLoc,
+		ECC_Visibility,
+		Params
+	);
+	if ((Hit.GetActor() == Player))
+	{
+		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
+	}
+	else
+	{
+		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
+	}
+	return (Hit.GetActor() == Player);
+}
+
+UBlackboardComponent* AAssassinAIController::GetBlackboardComp() const
+{
+	return BlackboardComp;
+}

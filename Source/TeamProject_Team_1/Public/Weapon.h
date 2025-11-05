@@ -1,6 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
@@ -11,6 +9,8 @@ class USkeletalMeshComponent;
 class APlayerController;
 class AAIController;
 class UMeshComponent;
+
+DECLARE_MULTICAST_DELEGATE(FOnReloadFinishedDelegate);
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AWeapon : public AWeaponbase
@@ -33,9 +33,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	float RateOfFire = 600.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	float Damage = 20.f;
-
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Montage")
 	UAnimMontage* ReloadMontage;
 
@@ -44,6 +41,9 @@ protected:
 
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Effects")
 	UParticleSystem* ImpactEffect;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+	UMaterialInterface* BulletHoleDecalMaterial;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	FRotator CurrentRot;
@@ -57,7 +57,8 @@ protected:
 	APlayerController* PC;
 	AAIController* AC;
 
-public:	
+public:
+	FOnReloadFinishedDelegate OnReloadFinishedDelegate;
 
 	virtual UMeshComponent* GetWeaponMesh() const override { return FirstPersonMesh; };
 
@@ -76,6 +77,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	float SpreadDegrees = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	float CurrentSpreadDegrees = SpreadDegrees;
 
 	int32 ContinuousShotCount = 0;
 

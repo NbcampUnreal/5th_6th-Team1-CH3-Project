@@ -19,6 +19,20 @@ public:
 	virtual void AlertNearbyEnemies(AActor* InstigatorActor);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Alert")
+	bool bIsAlerted = false;
+
+	UFUNCTION()
+	void SetAlerted(bool IsAlerted);
+
+	FTimerHandle ClearAlertTimer;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Alert")
+	float ClearTime = 5.f;
+
+	UFUNCTION()
+	void SetClearAlert();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Alert")
 	float AlertRadius = 1000.f;
 
 	virtual ~AEnemyBase() = default;

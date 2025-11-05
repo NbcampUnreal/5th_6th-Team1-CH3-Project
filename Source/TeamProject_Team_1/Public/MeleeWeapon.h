@@ -33,8 +33,6 @@ protected:
 
 public:	
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack")
-	float Damage = 10.f;
 
 public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -56,4 +54,11 @@ public:
 
 	UPROPERTY()
 	TSet<APawn*> AlreadyHitPawn;
+
+	APawn* PlayerPawn;
+
+	UFUNCTION()
+	void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+
+	bool bIsAttack = false;
 };

@@ -13,14 +13,15 @@
 #include "FPSPlayerController.h"
 #include "AIController.h"
 #include "FPSHUD.h"
-#include "FPSPlayerController.h"
+#include "Components/DecalComponent.h"
+#include "EnemyAIController.h"
 
-// Sets default values
 AWeapon::AWeapon()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(RootComponent);
 
 	FirstPersonMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("First Person Mesh"));
 	FirstPersonMesh->SetupAttachment(RootComponent);
@@ -58,6 +59,8 @@ void AWeapon::BeginPlay()
 		this->AC = AC;
 		UE_LOG(LogTemp, Error, TEXT("AC is ON"));
 	}
+	
+	Damage = 20.f;
 }
 
 
@@ -121,6 +124,8 @@ void AWeapon::OnReloadFinished()
 		}
 
 	}
+
+	OnReloadFinishedDelegate.Broadcast();
 }
 
 void AWeapon::Fire()
@@ -128,10 +133,15 @@ void AWeapon::Fire()
 	if (!OwnerPawn) return;
 	if (!Controller) return;
 
-	if (CurrentBullet == 0) return;
+	if (CurrentBullet == 0) 
+	{
+		StopAttack();
+		return;
+	}
+
 
 	--CurrentBullet;
-
+	++ContinuousShotCount;
 	FVector EyeLocation;
 	FRotator EyeRotation;
 
@@ -153,7 +163,8 @@ void AWeapon::Fire()
 		EyeRotation = OwnerPawn->GetActorRotation();
 	}
 
-	float HalfRad = FMath::DegreesToRadians(SpreadDegrees * 0.5);
+	CurrentSpreadDegrees = FMath::Clamp(SpreadDegrees + ContinuousShotCount, SpreadDegrees, 6.f);
+	float HalfRad = FMath::DegreesToRadians(CurrentSpreadDegrees * 0.5);
 	FVector ShotDirection = FMath::VRandCone(EyeRotation.Vector(), HalfRad);
 
 	FVector TraceEnd = EyeLocation + (ShotDirection * Range);
@@ -190,7 +201,21 @@ void AWeapon::Fire()
 
 		TraceEnd = HitResult.ImpactPoint;
 
-		if (ImpactEffect)
+
+		auto Decal = UGameplayStatics::SpawnDecalAtLocation(
+			GetWorld(),
+			BulletHoleDecalMaterial, 
+			FVector(5.f, 5.f, 5.f),  
+			HitResult.ImpactPoint,  
+			HitResult.ImpactNormal.Rotation(),
+			10.f
+		);
+
+		if (Decal)
+		{
+			Decal->SetFadeScreenSize(0.002f);
+		}
+		/*if (ImpactEffect)
 		{
 			UGameplayStatics::SpawnEmitterAtLocation(
 				GetWorld(),
@@ -198,7 +223,7 @@ void AWeapon::Fire()
 				HitResult.ImpactPoint,
 				HitResult.ImpactNormal.Rotation()
 			);
-		}
+		}*/
 
 		UE_LOG(LogTemp, Error, TEXT("Hit %s"), *HitActor->GetName());
 	}

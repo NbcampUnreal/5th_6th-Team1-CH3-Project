@@ -13,19 +13,21 @@ AMeleeWeapon::AMeleeWeapon()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
+
+	RootComp = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(RootComp);
+
 	AttackBox = CreateDefaultSubobject<UBoxComponent>(TEXT("AttackBox"));
 
-	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-
 	FirstPersonMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("First Person Mesh"));
-	FirstPersonMesh->SetupAttachment(RootComponent);
+	FirstPersonMesh->SetupAttachment(RootComp);
 
 	FirstPersonMesh->SetCollisionProfileName(FName("NoCollision"));
 	FirstPersonMesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
 	FirstPersonMesh->bOnlyOwnerSee = true;
 
 	ThirdPersonMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Third Person Mesh"));
-	ThirdPersonMesh->SetupAttachment(RootComponent);
+	ThirdPersonMesh->SetupAttachment(RootComp);
 
 	ThirdPersonMesh->SetCollisionProfileName(FName("NoCollision"));
 	ThirdPersonMesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::WorldSpaceRepresentation);
@@ -43,13 +45,17 @@ void AMeleeWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 	Range = 100.f;
-	
+	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+	Damage = 10.f;
 }
 
 void AMeleeWeapon::StartAttack()
 {
+	if (bIsAttack) return;
+	bIsAttack = true;
 	AttackBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	AlreadyHitPawn.Empty();
+	
 	ACharacterBase* Character = Cast<ACharacterBase>(GetOwner());
 	if (Character) {
 		if (AttackMontage)
@@ -57,10 +63,20 @@ void AMeleeWeapon::StartAttack()
 			Character->PlayMontage(AttackMontage);
 		}
 	}
+	UAnimInstance* ThirdAnim = Character->GetMesh()->GetAnimInstance();
+	if (ThirdAnim)
+	{
+		FOnMontageEnded EndDelegate;
+		EndDelegate.BindUObject(this, &AMeleeWeapon::OnAttackMontageEnded);
+		ThirdAnim->Montage_SetEndDelegate(EndDelegate, AttackMontage);
+	}
 }
 
 void AMeleeWeapon::StopAttack()
 {
+	bIsAttack = false;
+	AttackBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	AlreadyHitPawn.Empty();
 }
 
 void AMeleeWeapon::OnAttackOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
@@ -77,11 +93,22 @@ void AMeleeWeapon::OnAttackOverlap(UPrimitiveComponent* OverlappedComp, AActor* 
 		if (!Actor) continue;
 		
 		APawn* HitPawn = Cast<APawn>(Actor);
-		if (HitPawn && !AlreadyHitPawn.Contains(HitPawn))
+		if (HitPawn && !AlreadyHitPawn.Contains(HitPawn) && HitPawn == PlayerPawn)
 		{
 			UGameplayStatics::ApplyDamage(HitPawn, Damage, GetInstigatorController(), this, UDamageType::StaticClass());
 			AlreadyHitPawn.Add(HitPawn);
+			UE_LOG(LogTemp, Warning, TEXT("Hit with: %s"), *HitPawn->GetName());
 		}
+	}
+}
+
+void AMeleeWeapon::OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	if (Montage != AttackMontage) return;
+
+	if (!bInterrupted)
+	{
+		StopAttack();
 	}
 }
 

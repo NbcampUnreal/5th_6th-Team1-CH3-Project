@@ -5,19 +5,30 @@
 #include "EnemyAIController.h"
 #include "Engine/OverlapResult.h"
 #include "CollisionQueryParams.h"
+#include "TimerManager.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "Perception/AIPerceptionSystem.h"
+#include "Perception/AISense_Damage.h"
+#include "GameFramework/CharacterMovementComponent.h"
+
 
 
 AEnemyBase::AEnemyBase()
 {
 	WalkSpeed = 300.f;
 	HP = 100;
+
+    GetCharacterMovement()->bUseRVOAvoidance = true;
+    GetCharacterMovement()->AvoidanceConsiderationRadius = 200.f;//감지범위
+    GetCharacterMovement()->AvoidanceWeight = 0.2f;//강도
+    GetCharacterMovement()->SetRVOAvoidanceWeight(0.2f);
+
+    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
 float AEnemyBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-
-	HP -= ActualDamage;
 
 	APawn* AttackerPawn = EventInstigator ? EventInstigator->GetPawn() : nullptr;
 
@@ -42,11 +53,17 @@ float AEnemyBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent
 				AttackingPlayer->PlayerControllerRef->HUDWidgetRef->PlayKillAnimation();
 			}
 		}
-		
-		UE_LOG(LogTemp, Error, TEXT("%s is Dead"), *GetName());
-		Die();
 	}
-	
+
+    UAISense_Damage::ReportDamageEvent(
+        GetWorld(), 
+        this,
+        AttackerPawn,
+        DamageAmount,
+        DamageCauser->GetActorLocation(),
+        GetActorLocation()
+    );
+
 	return ActualDamage;
 }
 
@@ -86,8 +103,38 @@ void AEnemyBase::AlertNearbyEnemies(AActor* InstigatorActor)
             }
         }
     }
+}
 
+void AEnemyBase::SetAlerted(bool IsAlerted)
+{
+    bIsAlerted = IsAlerted;
 
+    if (bIsAlerted)
+    {
+        GetWorldTimerManager().ClearTimer(ClearAlertTimer);
+    }
+    AEnemyAIController* AC = Cast<AEnemyAIController>(GetController());
+    if (!AC) return;
+    UBlackboardComponent* BB = AC->GetBlackboardComp();
+    BB->SetValueAsBool(TEXT("bIsAlerted"), IsAlerted);
+}
+
+void AEnemyBase::SetClearAlert()
+{
+    TWeakObjectPtr<AEnemyBase> WeakPtr(this);
+    
+    GetWorldTimerManager().SetTimer(
+        ClearAlertTimer,
+        [WeakPtr]()
+        {
+            if (WeakPtr.IsValid())
+            {
+                WeakPtr->SetAlerted(false);
+            }
+        },
+        ClearTime,
+        false
+    );
 }
 
 

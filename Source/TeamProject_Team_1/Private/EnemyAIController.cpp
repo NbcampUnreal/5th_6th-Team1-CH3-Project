@@ -7,12 +7,15 @@
 #include "Perception/AIPerceptionTypes.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
+#include "Perception/AISenseConfig_Damage.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "PlayerCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnemyBase.h"
+#include "Weaponbase.h"
+
 
 AEnemyAIController::AEnemyAIController()
 {
@@ -29,6 +32,9 @@ AEnemyAIController::AEnemyAIController()
 	SightConfig->DetectionByAffiliation.bDetectFriendlies = true;
 	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
 
+	DamageConfig = CreateDefaultSubobject<UAISenseConfig_Damage>(TEXT("DamageSense"));
+
+	AIPerception->ConfigureSense(*DamageConfig);
 	AIPerception->ConfigureSense(*SightConfig);
 	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation());
 
@@ -94,9 +100,13 @@ void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
 		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
 		AIChar->AlertNearbyEnemies(Actor);
+		AIChar->SetAlerted(true);
 	}
 	else
 	{
+		AIChar->CurrentWeapon->StopAttack();
+		AIChar->SetClearAlert();
+
 		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
 		BlackboardComp->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation());
 		BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), true);
@@ -112,8 +122,8 @@ void AEnemyAIController::OnAllyAlerted(AActor* InstigatorActor)
 
 	if (!AIChar) return;
 
+	AIChar->SetAlerted(true);
+
 	BlackboardComp->SetValueAsObject(TEXT("TargetActor"), InstigatorActor);
-	BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), true);
-	BlackboardComp->SetValueAsBool(TEXT("IsInvestigating"), false);
-	AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
+	
 }
