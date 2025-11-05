@@ -50,8 +50,17 @@ public:
 
 	void PlayGameStartSound();
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* GameBGM;
+
+	void PlayBGM();
+	void StopBGM();
+
 protected:
 	FTimerHandle TimerHanlde_Countdown;
 
 	void CountdownTick();
+
+	UAudioComponent* BGMComponent;
+
 };

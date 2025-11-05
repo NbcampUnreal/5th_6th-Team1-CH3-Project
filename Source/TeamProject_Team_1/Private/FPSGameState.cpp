@@ -8,6 +8,7 @@
 #include "BaseSpawnVolume.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/TextBlock.h"
+#include "Components/AudioComponent.h"
 #include "Blueprint/UserWidget.h"
 
 AFPSGameState::AFPSGameState()
@@ -15,7 +16,7 @@ AFPSGameState::AFPSGameState()
 	Money = 0;
 	CurrentLevelIndex = 0;
 	MaxLevels = 1;
-
+    BGMComponent = nullptr;
 }
 
 void AFPSGameState::BeginPlay()
@@ -46,12 +47,13 @@ void AFPSGameState::StartLevel()
     }
 
     PlayGameStartSound();
-
+    PlayBGM();
     StartTimer(TimerTime);
 }
 
 void AFPSGameState::EndLevel()
 {
+    StopBGM();
 
     UFPSGameInstance* GI = UFPSGameInstance::Get(this);
     if (!GI) return;
@@ -66,7 +68,7 @@ void AFPSGameState::EndLevel()
     }
     else
     {
-       
+               
         OnGameOver();
     }
 }
@@ -103,7 +105,33 @@ void AFPSGameState::CountdownTick()
             {
                 PC->ShowGameOverUI();
             }
+
+            StopBGM();
         }
+    }
+}
+
+void AFPSGameState::PlayBGM()
+{
+    if (GameBGM)
+    {
+        if (BGMComponent && BGMComponent->IsPlaying()) return;
+
+        BGMComponent = UGameplayStatics::SpawnSound2D(GetWorld(), GameBGM, 0.2f, 1.f, 0.f, nullptr, true);
+
+        if (BGMComponent)
+        {
+            BGMComponent->SetUISound(true);
+        }
+    }
+}
+
+void AFPSGameState::StopBGM()
+{
+    if (BGMComponent)
+    {
+        BGMComponent->FadeOut(1.0f, 0.f);
+        BGMComponent = nullptr;
     }
 }
 
