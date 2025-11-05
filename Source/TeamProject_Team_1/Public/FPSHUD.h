@@ -54,9 +54,15 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UTextBlock* Text_Ammo;
 
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_Time;
+
 	APlayerCharacter* CharacterRef;
 
 	virtual void NativeConstruct() override;
+
+	UFUNCTION()
+	void OnTimerUpdated(int32 RemainingTime);
 
 	UFUNCTION()
 	void OnWeaponEquipped(AWeapon* NewWeapon);
@@ -73,10 +79,33 @@ public:
 	UPROPERTY(meta = (BindWidgetAnim), Transient)
 	UWidgetAnimation* KillAnim;
 
+	UPROPERTY(meta = (BindWidgetAnim), Transient)
+	UWidgetAnimation* DamageAnim;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* HitSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* KillSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* SellSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* InventorySound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* TakeDamageSound;
+
 	void PlayFireAnimation();
 
 	void PlayHitAnimation();
 	void PlayKillAnimation();
+
+	void PlayDamageAnimation();
+
+	void PlaySellSound();
+	void PlayInventorySound();
 
 	void ShowItemNotification(AFPSItemBase* AddToItem, ENotificationType NotiType);
 

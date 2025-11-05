@@ -17,8 +17,8 @@ AFPSItemBase::AFPSItemBase()
 	SetRootComponent(Scene);
 	
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
-	Mesh->SetupAttachment(Scene);
-	Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+    Mesh->SetupAttachment(Scene);
+	Mesh->SetCollisionProfileName(TEXT("IgnoreOnlyPawn"));
 
     OuterSphere = CreateDefaultSubobject<USphereComponent>(TEXT("OuterSphere"));
     OuterSphere->SetupAttachment(Scene);
@@ -167,6 +167,13 @@ void AFPSItemBase::Interact_Implementation(APlayerCharacter* Player)
             }
             
             Destroy();
+        }
+        else
+        {
+            if (Player->PlayerControllerRef && Player->PlayerControllerRef->HUDWidgetRef)
+            {
+                Player->PlayerControllerRef->HUDWidgetRef->ShowItemNotification(this, ENotificationType::NoSpace);
+            }
         }
     }
 }

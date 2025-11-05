@@ -39,3 +39,18 @@ void AFPSPlayerController::BeginPlay()
 	bEnableMouseOverEvents = true;
 	SetInputMode(FInputModeGameOnly());
 }
+
+void AFPSPlayerController::ShowGameOverUI()
+{
+	if (!GameOverUIClass) return;
+
+	UGameOverWidget* GameOverUI = CreateWidget<UGameOverWidget>(this, GameOverUIClass);
+
+	if (GameOverUI)
+	{
+		HUDWidgetRef->RemoveFromParent();
+
+		GameOverUI->AddToViewport();
+		GameOverUI->PlayGameOverUI();
+	}
+}

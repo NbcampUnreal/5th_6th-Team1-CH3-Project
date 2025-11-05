@@ -1,12 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/GameState.h"
+#include "GameFramework/GameStateBase.h"
 #include "FPSGameState.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTimerUpdated, int32, NewRemainingTime);
 
 UCLASS()
-class TEAMPROJECT_TEAM_1_API AFPSGameState : public AGameState
+class TEAMPROJECT_TEAM_1_API AFPSGameState : public AGameStateBase
 {
 	GENERATED_BODY()
 	
@@ -25,8 +26,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
 	TArray<FName> LevelMapNames;
 
-	FTimerHandle LevelTimerHandle;
-	FTimerHandle HUDUpdateTimerHandle;
+	void StartTimer(int32 TotalTime);
+
+	int32 RemainingTime = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Timer")
+	int32 TimerTime = 0;
+
+	UPROPERTY()
+	FOnTimerUpdated OnTimerUpdated;
 
 	UFUNCTION(BlueprintPure, Category = "Money")
 	int32 GetMoney() const;
@@ -36,5 +44,14 @@ public:
 	void StartLevel();
 	void EndLevel();
 	void OnGameOver();
-	void UpdateHUD();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* GameStartSound;
+
+	void PlayGameStartSound();
+
+protected:
+	FTimerHandle TimerHanlde_Countdown;
+
+	void CountdownTick();
 };

@@ -184,6 +184,8 @@ void UInventoryWidget::OnSellButtonClicked()
 
 	CharacterRef->AddMoney(Price);
 
+	CharacterRef->PlayerControllerRef->HUDWidgetRef->PlaySellSound();
+
 	CharacterRef->PlayerControllerRef->HUDWidgetRef->ShowItemNotification(SelectedItem, ENotificationType::Sell);
 
 	CharacterRef->InventoryComponent->RemoveItem(SelectedItem);

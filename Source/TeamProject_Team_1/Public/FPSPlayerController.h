@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "CoreMinimal.h"
+#include "GameOverWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "FPSPlayerController.generated.h"
 
@@ -26,6 +27,11 @@ public:
 
 	UPROPERTY()
 	UFPSHUD* HUDWidgetRef;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UGameOverWidget> GameOverUIClass;
+
+	void ShowGameOverUI();
 
 	virtual void BeginPlay() override;
 
