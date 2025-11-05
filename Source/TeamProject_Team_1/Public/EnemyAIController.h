@@ -8,6 +8,7 @@ class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
 class UBehaviorTree;
 class AEnemyBase;
+class UAISenseConfig_Damage;
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AEnemyAIController : public AAIController
@@ -40,6 +41,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AI")
 	UBehaviorTree* BehaviorTreeAsset;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
+	UAISenseConfig_Damage* DamageConfig;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
@@ -61,4 +64,5 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	bool IsAlerted;
+
 };

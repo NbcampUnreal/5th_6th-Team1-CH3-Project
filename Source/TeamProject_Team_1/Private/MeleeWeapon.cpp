@@ -46,6 +46,8 @@ void AMeleeWeapon::BeginPlay()
 	Super::BeginPlay();
 	Range = 100.f;
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+	Damage = 10.f;
 }
 
 void AMeleeWeapon::StartAttack()

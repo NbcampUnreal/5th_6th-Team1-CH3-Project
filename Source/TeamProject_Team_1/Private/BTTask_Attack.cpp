@@ -35,10 +35,27 @@ EBTNodeResult::Type UBTTask_Attack::ExecuteTask(UBehaviorTreeComponent& OwnerCom
 
 		if (Enemy->CurrentWeapon)
 		{
+			
+			AWeapon* EnemyWeapon = Cast<AWeapon>(Enemy->CurrentWeapon);
+			if (EnemyWeapon)
+			{
+				if (EnemyWeapon->bIsFire)
+				{
+					return EBTNodeResult::Succeeded;
+				}
+				if (EnemyWeapon->CurrentBullet <= 0)
+				{
+					AEnemyAIController* AC = Cast<AEnemyAIController>(AIController);
+					if (AC)
+					{
+						AC->GetBlackboardComp()->SetValueAsBool(TEXT("AmmoIsOut"), true);
+					}
+					return EBTNodeResult::Failed;
+				}
+			}
 			Enemy->CurrentWeapon->StartAttack();
+			return EBTNodeResult::Succeeded;
 		}
-
-		return EBTNodeResult::Succeeded;
 	}
 	return EBTNodeResult::Failed;
 }

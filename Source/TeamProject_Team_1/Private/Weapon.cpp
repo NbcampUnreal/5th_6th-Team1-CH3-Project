@@ -14,6 +14,7 @@
 #include "AIController.h"
 #include "FPSHUD.h"
 #include "Components/DecalComponent.h"
+#include "EnemyAIController.h"
 
 AWeapon::AWeapon()
 {
@@ -59,6 +60,7 @@ void AWeapon::BeginPlay()
 		UE_LOG(LogTemp, Error, TEXT("AC is ON"));
 	}
 	
+	Damage = 20.f;
 }
 
 
@@ -122,6 +124,8 @@ void AWeapon::OnReloadFinished()
 		}
 
 	}
+
+	OnReloadFinishedDelegate.Broadcast();
 }
 
 void AWeapon::Fire()
@@ -129,7 +133,12 @@ void AWeapon::Fire()
 	if (!OwnerPawn) return;
 	if (!Controller) return;
 
-	if (CurrentBullet == 0) return;
+	if (CurrentBullet == 0) 
+	{
+		StopAttack();
+		return;
+	}
+
 
 	--CurrentBullet;
 	++ContinuousShotCount;
@@ -154,7 +163,7 @@ void AWeapon::Fire()
 		EyeRotation = OwnerPawn->GetActorRotation();
 	}
 
-	CurrentSpreadDegrees = FMath::Clamp(SpreadDegrees + ContinuousShotCount, SpreadDegrees, 15.f);
+	CurrentSpreadDegrees = FMath::Clamp(SpreadDegrees + ContinuousShotCount, SpreadDegrees, 6.f);
 	float HalfRad = FMath::DegreesToRadians(CurrentSpreadDegrees * 0.5);
 	FVector ShotDirection = FMath::VRandCone(EyeRotation.Vector(), HalfRad);
 

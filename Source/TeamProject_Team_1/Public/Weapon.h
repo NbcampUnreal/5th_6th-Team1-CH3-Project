@@ -1,6 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
@@ -11,6 +9,8 @@ class USkeletalMeshComponent;
 class APlayerController;
 class AAIController;
 class UMeshComponent;
+
+DECLARE_MULTICAST_DELEGATE(FOnReloadFinishedDelegate);
 
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AWeapon : public AWeaponbase
@@ -32,9 +32,6 @@ protected:
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	float RateOfFire = 600.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	float Damage = 20.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Montage")
 	UAnimMontage* ReloadMontage;
@@ -60,7 +57,8 @@ protected:
 	APlayerController* PC;
 	AAIController* AC;
 
-public:	
+public:
+	FOnReloadFinishedDelegate OnReloadFinishedDelegate;
 
 	virtual UMeshComponent* GetWeaponMesh() const override { return FirstPersonMesh; };
 

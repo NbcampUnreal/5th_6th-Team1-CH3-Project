@@ -15,7 +15,7 @@ public:
 	AWeaponbase();
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	float Range = 1000.f;
+	float Range = 3000.f;
 
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
 	virtual void StartAttack();
@@ -28,6 +28,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
 	virtual void Reload();
+
+	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "Weapon")
+	float Damage = 10.f;
 
 	UFUNCTION()
 	virtual UMeshComponent* GetWeaponMesh() const PURE_VIRTUAL(AWeaponBase::GetWeaponMesh, return nullptr;);

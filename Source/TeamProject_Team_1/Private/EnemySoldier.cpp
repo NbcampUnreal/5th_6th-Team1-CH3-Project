@@ -15,10 +15,4 @@ AEnemySoldier::AEnemySoldier()
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
-void AEnemySoldier::BeginPlay()
-{
-	Super::BeginPlay();
-	
-	UE_LOG(LogTemp, Warning, TEXT("AI Character Spawn"));
-}
 
