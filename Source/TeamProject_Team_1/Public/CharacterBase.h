@@ -38,6 +38,7 @@ public:
 		AActor* DamageCauser
 	)override;
 
+	UFUNCTION()
 	virtual void Die();
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);

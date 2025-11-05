@@ -35,6 +35,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Alert")
 	float AlertRadius = 1000.f;
 
+	virtual void Die() override;
+
 	virtual ~AEnemyBase() = default;
 
 	virtual float TakeDamage(

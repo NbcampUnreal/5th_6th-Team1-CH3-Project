@@ -26,6 +26,11 @@ AEnemyBase::AEnemyBase()
     GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
+void AEnemyBase::Die()
+{
+    Destroy();
+}
+
 float AEnemyBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
