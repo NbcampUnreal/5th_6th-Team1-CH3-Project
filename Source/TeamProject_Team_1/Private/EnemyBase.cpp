@@ -5,6 +5,7 @@
 #include "EnemyAIController.h"
 #include "Engine/OverlapResult.h"
 #include "CollisionQueryParams.h"
+#include "TimerManager.h"
 
 
 AEnemyBase::AEnemyBase()
@@ -88,6 +89,33 @@ void AEnemyBase::AlertNearbyEnemies(AActor* InstigatorActor)
     }
 
 
+}
+
+void AEnemyBase::SetAlerted(bool IsAlerted)
+{
+    bIsAlerted = IsAlerted;
+
+    if (bIsAlerted)
+    {
+        GetWorldTimerManager().ClearTimer(ClearAlertTimer);
+    }
+}
+
+void AEnemyBase::SetClearAlert()
+{
+    TWeakObjectPtr<AEnemyBase> WeakPtr(this);
+    GetWorldTimerManager().SetTimer(
+        ClearAlertTimer,
+        [WeakPtr]()
+        {
+            if (WeakPtr.IsValid())
+            {
+                WeakPtr->SetAlerted(false);
+            }
+        },
+        ClearTime,
+        false
+    );
 }
 
 

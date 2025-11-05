@@ -56,4 +56,11 @@ public:
 
 	UPROPERTY()
 	TSet<APawn*> AlreadyHitPawn;
+
+	APawn* PlayerPawn;
+
+	UFUNCTION()
+	void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+
+	bool bIsAttack = false;
 };

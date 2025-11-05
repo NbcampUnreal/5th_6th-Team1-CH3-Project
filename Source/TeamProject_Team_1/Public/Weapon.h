@@ -45,6 +45,9 @@ protected:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Effects")
 	UParticleSystem* ImpactEffect;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+	UMaterialInterface* BulletHoleDecalMaterial;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	FRotator CurrentRot;
 
@@ -76,6 +79,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	float SpreadDegrees = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	float CurrentSpreadDegrees = SpreadDegrees;
 
 	int32 ContinuousShotCount = 0;
 
