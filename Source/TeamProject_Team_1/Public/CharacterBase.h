@@ -48,8 +48,17 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Weapons")
 	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sound")
+	USoundBase* FootStepSound;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sound")
+	USoundAttenuation* FootStepSoundAttenuation;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
 	AWeaponbase* CurrentWeapon;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Montage")
+	UAnimMontage* DeadMontage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	TSubclassOf<AWeaponbase> WeaponClass;
@@ -59,4 +68,18 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Component")
 	USkeletalMeshComponent* FPSMeshComp = nullptr;
+
+	UFUNCTION()
+	virtual void PlayFootStepSound();
+
+	FTimerHandle FootStepSoundHandle;
+
+	UFUNCTION()
+	virtual void StartFootStepSound();
+	UFUNCTION()
+	virtual void StopFootStepSound();
+
+	UFUNCTION()
+	void UpdateFootStepInterval();
+
 };

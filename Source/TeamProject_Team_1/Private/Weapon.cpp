@@ -15,6 +15,7 @@
 #include "FPSHUD.h"
 #include "Components/DecalComponent.h"
 #include "EnemyAIController.h"
+#include "CharacterBase.h"
 
 AWeapon::AWeapon()
 {
@@ -37,6 +38,21 @@ AWeapon::AWeapon()
 	ThirdPersonMesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::WorldSpaceRepresentation);
 	ThirdPersonMesh->bOwnerNoSee = true;
 
+	FireSoundAttenuation = CreateDefaultSubobject<USoundAttenuation>(TEXT("FireSoundAttenuation"));
+
+	FireSoundAttenuation->Attenuation.bAttenuate = true;
+	FireSoundAttenuation->Attenuation.bSpatialize = true;
+	FireSoundAttenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
+	FireSoundAttenuation->Attenuation.AttenuationShapeExtents = FVector(4000.0f);
+	FireSoundAttenuation->Attenuation.FalloffDistance = 1000.0f;
+
+	ReloadSoundAttenuation = CreateDefaultSubobject<USoundAttenuation>(TEXT("ReloadSoundAttenuation"));
+	
+	ReloadSoundAttenuation->Attenuation.bAttenuate = true;
+	ReloadSoundAttenuation->Attenuation.bSpatialize = true;
+	ReloadSoundAttenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
+	ReloadSoundAttenuation->Attenuation.AttenuationShapeExtents = FVector(1500.0f);
+	ReloadSoundAttenuation->Attenuation.FalloffDistance = 500.0f;
 }
 
 void AWeapon::BeginPlay()
@@ -61,6 +77,9 @@ void AWeapon::BeginPlay()
 	}
 	
 	Damage = 20.f;
+
+	MuzzleLoc = ThirdPersonMesh->GetSocketLocation(MuzzleSocketName);
+	MuzzleRot = ThirdPersonMesh->GetSocketRotation(MuzzleSocketName);
 }
 
 
@@ -106,6 +125,11 @@ void AWeapon::OnReloadMontageEnded(UAnimMontage* Montage, bool bInterrupted)
 	if (!bInterrupted)
 	{
 		OnReloadFinished();
+	}
+	else
+	{
+		bIsReload = false;
+		OnReloadFinishedDelegate.Broadcast();
 	}
 }
 
@@ -169,6 +193,32 @@ void AWeapon::Fire()
 
 	FVector TraceEnd = EyeLocation + (ShotDirection * Range);
 
+	if (FireSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(
+			this,
+			FireSound,
+			MuzzleLoc,
+			1.0f,
+			1.0f,
+			0.0f,
+			FireSoundAttenuation
+		);
+	}
+
+	if (MuzzleFlashFX)
+	{
+		UGameplayStatics::SpawnEmitterAttached(
+			MuzzleFlashFX,
+			ThirdPersonMesh,
+			MuzzleSocketName,
+			FVector::ZeroVector,
+			FRotator(0.f,90.f,0.f),
+			EAttachLocation::SnapToTargetIncludingScale,
+			true
+		);
+	}
+
 	FHitResult HitResult;
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(this);
@@ -201,6 +251,7 @@ void AWeapon::Fire()
 
 		TraceEnd = HitResult.ImpactPoint;
 
+		
 
 		auto Decal = UGameplayStatics::SpawnDecalAtLocation(
 			GetWorld(),
@@ -210,6 +261,8 @@ void AWeapon::Fire()
 			HitResult.ImpactNormal.Rotation(),
 			10.f
 		);
+
+		
 
 		if (Decal)
 		{
@@ -264,6 +317,7 @@ void AWeapon::Applyrecoil()
 
 void AWeapon::Reload()
 {
+	if (bIsReload) return;
 	StopAttack();
 	bIsReload = true;
 	ACharacterBase* CharacterBase = Cast<ACharacterBase>(OwnerPawn);
@@ -272,6 +326,18 @@ void AWeapon::Reload()
 		if (ReloadMontage) 
 		{
 			CharacterBase->PlayMontage(ReloadMontage);
+			if (ReloadSound)
+			{
+				UGameplayStatics::PlaySoundAtLocation(
+					this,
+					ReloadSound,
+					GetActorLocation(),
+					1.0f,
+					1.0f,
+					0.0f,
+					ReloadSoundAttenuation
+				);
+			}
 		}
 	}
 

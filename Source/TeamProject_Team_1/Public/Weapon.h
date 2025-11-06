@@ -36,6 +36,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Montage")
 	UAnimMontage* ReloadMontage;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Montage")
+	UAnimMontage* WeaponReloadMontage;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	TSubclassOf<UDamageType> DamageType;
 
@@ -45,13 +48,32 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
 	UMaterialInterface* BulletHoleDecalMaterial;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sound")
+	USoundBase* FireSound;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sound")
+	USoundBase* ReloadSound;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "VFX")
+	UParticleSystem* MuzzleFlashFX;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sound")
+	USoundAttenuation* ReloadSoundAttenuation;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sound")
+	USoundAttenuation* FireSoundAttenuation;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	FName MuzzleSocketName = TEXT("MuzzleSocket");
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	FRotator CurrentRot;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	FRotator TargetRot;
 
-
+	FRotator MuzzleRot;
+	FVector MuzzleLoc;
 	APawn* OwnerPawn;
 	AController* Controller;
 	APlayerController* PC;
@@ -90,8 +112,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|recoil")
 	float RecoilYawMax = 0.3f;
 	float CurrentRecoilYaw = 0.f;
-
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	bool bIsFire = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	bool bIsReload = false;
 
 	float InterpSpeed = 30.f;
