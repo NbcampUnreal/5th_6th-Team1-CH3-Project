@@ -95,7 +95,9 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayerCharacter::DoJumpStart);
 			EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &APlayerCharacter::DoJumpEnd);
 
+			EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Started, this, &APlayerCharacter::StartMoveInput);
 			EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APlayerCharacter::MoveInput);
+			EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopMoveInput);
 
 			EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::LookInput);
 
@@ -211,6 +213,8 @@ void APlayerCharacter::DoJumpStart()
 {
 	if (CurrentStamina <= 10) return;
 
+	StopFootStepSound();
+
 	CurrentStamina = FMath::Clamp(CurrentStamina - JumpStaminaValue, 0.f, 100.f);
 
 	PlayerControllerRef->HUDWidgetRef->SetStaminaBar();
@@ -244,6 +248,11 @@ void APlayerCharacter::Landed(const FHitResult& Hit)
 			0.2f,
 			true
 		);
+	}
+
+	if (bIsMove)
+	{
+		StartFootStepSound();
 	}
 }
 
@@ -291,9 +300,11 @@ void APlayerCharacter::DoStopAiming()
 
 void APlayerCharacter::StartSprint()
 {
-	if (IsSprint || CurrentStamina <= 0 || IsAiming) return;
+	if (IsSprint || CurrentStamina <= 0 || IsAiming) return;	
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * WalkMultiplyer;
+
+	UpdateFootStepInterval();
 
 	IsSprint = true;
 
@@ -319,6 +330,8 @@ void APlayerCharacter::StopSprint()
 	if (!IsSprint) return;
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	UpdateFootStepInterval();
 
 	IsSprint = false;
 
@@ -433,11 +446,15 @@ void APlayerCharacter::UpdateMovementSpeed()
 	WalkSpeed = NewSpeed;
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	UpdateFootStepInterval();
 }
 
 float APlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
+	if (IsDying) return 0;
 	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
 
 	if (PlayerControllerRef)
 	{
@@ -540,7 +557,6 @@ void APlayerCharacter::Interact()
 
 	TWeakObjectPtr<APlayerCharacter> WeakThis = this;
 
-	// 0.3s delay
 	GetWorldTimerManager().SetTimer(
 		TimerHandle_InteractDelay,
 		[WeakThis]() 
@@ -582,6 +598,18 @@ void APlayerCharacter::DoReload()
 	CurrentWeapon->Reload();
 }
 
+void APlayerCharacter::StopMoveInput()
+{
+	bIsMove = false;
+	StopFootStepSound();
+}
+
+void APlayerCharacter::StartMoveInput()
+{
+	bIsMove = true;
+	StartFootStepSound();
+}
+
 void APlayerCharacter::ToggleInventory()
 {
 	if (InventoryWidget->GetVisibility() == ESlateVisibility::Collapsed)
@@ -617,6 +645,10 @@ void APlayerCharacter::Die()
 	GetMesh()->bNoSkeletonUpdate = true;
 
 	if (!PlayerControllerRef) return;
+	if (IsDying) return;
+
+
+	IsDying = true;
 
 	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
 	{

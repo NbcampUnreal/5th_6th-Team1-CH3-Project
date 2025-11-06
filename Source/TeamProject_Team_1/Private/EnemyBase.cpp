@@ -9,6 +9,7 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Perception/AIPerceptionSystem.h"
 #include "Perception/AISense_Damage.h"
+#include "Weaponbase.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 
@@ -28,6 +29,7 @@ AEnemyBase::AEnemyBase()
 
 void AEnemyBase::Die()
 {
+    CurrentWeapon->Destroy();
     Destroy();
 }
 

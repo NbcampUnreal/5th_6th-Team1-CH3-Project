@@ -154,8 +154,12 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void DoReload();
 
+	UFUNCTION()
+	void StopMoveInput();
+
+	UFUNCTION()
+	void StartMoveInput();
 public:
-	
 
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void ToggleInventory();
@@ -244,6 +248,10 @@ protected:
 	void Die() override;
 
 	void OnSlowMotionEnd();
+
+	bool IsDying = false;
+
+	bool bIsMove = false;
 
 	FTimerHandle SlowMotionHandle;
 
