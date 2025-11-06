@@ -78,8 +78,7 @@ void AWeapon::BeginPlay()
 	
 	Damage = 20.f;
 
-	MuzzleLoc = ThirdPersonMesh->GetSocketLocation(MuzzleSocketName);
-	MuzzleRot = ThirdPersonMesh->GetSocketRotation(MuzzleSocketName);
+
 }
 
 
@@ -154,6 +153,7 @@ void AWeapon::OnReloadFinished()
 
 void AWeapon::Fire()
 {
+
 	if (!OwnerPawn) return;
 	if (!Controller) return;
 
@@ -192,6 +192,9 @@ void AWeapon::Fire()
 	FVector ShotDirection = FMath::VRandCone(EyeRotation.Vector(), HalfRad);
 
 	FVector TraceEnd = EyeLocation + (ShotDirection * Range);
+
+	MuzzleLoc = ThirdPersonMesh->GetSocketLocation(MuzzleSocketName);
+	MuzzleRot = ThirdPersonMesh->GetSocketRotation(MuzzleSocketName);
 
 	if (FireSound)
 	{
