@@ -74,6 +74,13 @@ protected:
 
 	FRotator MuzzleRot;
 	FVector MuzzleLoc;
+	float SpreadDregrees = 0.f;
+	float MaxCrosshairSpread = 500.f;
+	float SpreadIncreasePerShot = 30.f;
+	float SpreadDecreaseSpeed = 15.f;
+
+	float TargetCrosshairSpread;
+
 	APawn* OwnerPawn;
 	AController* Controller;
 	APlayerController* PC;

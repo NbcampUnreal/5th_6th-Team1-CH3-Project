@@ -5,11 +5,23 @@
 
 UFPSGameInstance::UFPSGameInstance()
 {
-	TotalScore = 0;
+	TotalMoney = 0;
 	CurrentLevelIndex = 0;
+	SavedHP = 100;
 }
 
 void UFPSGameInstance::AddToScore(int32 Amount)
 {
-	TotalScore += Amount;
+	TotalMoney += Amount;
+}
+
+void UFPSGameInstance::SaveHP(float HP)
+{
+	SavedHP = HP;
+}
+
+void UFPSGameInstance::ResetInventory()
+{
+	SavedInventory.Empty();
+	SavedWeight = 0.f;
 }
