@@ -4,6 +4,8 @@
 #include "GameFramework/GameStateBase.h"
 #include "FPSGameState.generated.h"
 
+class UFPSGameInstance;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTimerUpdated, int32, NewRemainingTime);
 
 UCLASS()
@@ -17,7 +19,7 @@ public:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Money")
-	int32 Money;
+	int32 Money = 0;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Level")
 	int32 CurrentLevelIndex;
@@ -25,6 +27,9 @@ public:
 	int32 MaxLevels;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
 	TArray<FName> LevelMapNames;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
+	TArray<int32> MissionMoney;
 
 	void StartTimer(int32 TotalTime);
 
@@ -51,16 +56,18 @@ public:
 	void PlayGameStartSound();
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
-	USoundBase* GameBGM;
+	TArray<USoundBase*> GameBGM;
 
-	void PlayBGM();
+	void PlayBGM(int32 LevelIndex);
 	void StopBGM();
 
+	UFPSGameInstance* GameInstanceRef;
 protected:
 	FTimerHandle TimerHanlde_Countdown;
 
 	void CountdownTick();
 
 	UAudioComponent* BGMComponent;
+
 
 };

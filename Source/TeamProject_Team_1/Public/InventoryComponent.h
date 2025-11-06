@@ -29,6 +29,7 @@ public:
 	float CurrentWeight = 0.f;
 
 	//item data
+	UPROPERTY()
 	TArray<AFPSItemBase*> Items;
 
 	bool TryAddItem(AFPSItemBase* ItemToAdd);
@@ -60,9 +61,13 @@ public:
 	void RemoveItem(AFPSItemBase* ItemToRemove);
 
 	void RefreshAllItems();
+
+	void SaveInventory();
+	void LoadInventory();
 protected:
 	virtual void BeginPlay() override;
 
+	UPROPERTY()
 	TMap<AFPSItemBase*, FIntPoint> AllItems;
 
 public:	

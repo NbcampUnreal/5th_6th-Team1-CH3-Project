@@ -32,6 +32,8 @@ public:
 	TSubclassOf<UGameOverWidget> GameOverUIClass;
 
 	void ShowGameOverUI();
+	void ShowGameCompleteUI();
+	void ShowLevelCompleteUI();
 
 	virtual void BeginPlay() override;
 

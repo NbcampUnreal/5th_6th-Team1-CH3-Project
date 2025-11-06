@@ -6,6 +6,7 @@
 #include "StatusIconType.h"
 #include "Weapon.h"
 #include "FPSGameState.h"
+#include "FPSGameInstance.h"
 #include "Animation/WidgetAnimation.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/TextBlock.h"
@@ -29,16 +30,18 @@ void UFPSHUD::NativeConstruct()
 		CharacterRef->OnWeaponEquipped.AddDynamic(this, &UFPSHUD::OnWeaponEquipped);
 	}
 
-	if (AFPSGameState* GameState = Cast<AFPSGameState>(UGameplayStatics::GetGameState(this)))
+	GameStateRef = Cast<AFPSGameState>(UGameplayStatics::GetGameState(this));
+	if (GameStateRef)
 	{
-		GameState->OnTimerUpdated.AddDynamic(this, &UFPSHUD::OnTimerUpdated);
+		GameStateRef->OnTimerUpdated.AddDynamic(this, &UFPSHUD::OnTimerUpdated);
 
-		OnTimerUpdated(GameState->TimerTime);
+		OnTimerUpdated(GameStateRef->TimerTime);
+
+		GameInstanceRef = GameStateRef->GameInstanceRef;
 	}
 
-	SetHealthBar();
 	SetStaminaBar();
-	SetMission();
+	SetLevel();
 }
 
 void UFPSHUD::OnTimerUpdated(int32 RemainingTime)
@@ -58,14 +61,6 @@ void UFPSHUD::OnWeaponEquipped(AWeapon* NewWeapon)
 {
 	WeaponRef = NewWeapon;
 	SetAmmo();
-}
-
-void UFPSHUD::PlayFireAnimation()
-{
-	if (FireSpreadAnim)
-	{
-		PlayAnimation(FireSpreadAnim, 0.f, 1);
-	}
 }
 
 void UFPSHUD::PlayHitAnimation()
@@ -137,25 +132,27 @@ void UFPSHUD::ShowItemNotification(AFPSItemBase* AddToItem, ENotificationType No
 
 	VB_NotificationBox->AddChildToVerticalBox(NotiWidget);
 
+	TWeakObjectPtr<UNotificationWidget> WeakNotiWidget = NotiWidget;
+
 	FTimerHandle ItemNotiTimer;
 
-	GetWorld()->GetTimerManager().SetTimer(ItemNotiTimer, [NotiWidget]()
+	GetWorld()->GetTimerManager().SetTimer(ItemNotiTimer, [WeakNotiWidget]()
 		{
-			if (!NotiWidget) return;
+			if (!WeakNotiWidget.IsValid()) return;
 
-			if (NotiWidget->SlideOpenAnim)
+			if (WeakNotiWidget->SlideOpenAnim)
 			{
-				NotiWidget->PlayAnimation(NotiWidget->SlideOpenAnim, 0.f, 1, EUMGSequencePlayMode::Reverse);
+				WeakNotiWidget->PlayAnimation(WeakNotiWidget->SlideOpenAnim, 0.f, 1, EUMGSequencePlayMode::Reverse);
 			}
 
 			FTimerHandle RemoveTimer;
-			float AnimLength = NotiWidget->SlideOpenAnim ? NotiWidget->SlideOpenAnim->GetEndTime() : 0.5f;
+			float AnimLength = WeakNotiWidget->SlideOpenAnim ? WeakNotiWidget->SlideOpenAnim->GetEndTime() : 0.5f;
 
-			NotiWidget->GetWorld()->GetTimerManager().SetTimer(RemoveTimer, [NotiWidget]()
+			WeakNotiWidget->GetWorld()->GetTimerManager().SetTimer(RemoveTimer, [WeakNotiWidget]()
 				{
-					if (NotiWidget)
+					if (WeakNotiWidget.IsValid())
 					{
-						NotiWidget->RemoveFromParent();
+						WeakNotiWidget->RemoveFromParent();
 					}
 				}, AnimLength, false);
 
@@ -200,7 +197,9 @@ void UFPSHUD::SetMission()
 	if (!Text_Mission || !CharacterRef)
 		return;
 
-	Text_Mission->SetText(FText::Format(FText::FromString(TEXT("$ {0}/100")), FText::AsNumber(CharacterRef->GetMoney())));
+	Text_Mission->SetText(FText::Format(FText::FromString(TEXT("$ {0}/{1}")), 
+		FText::AsNumber(CharacterRef->GetMoney()), 
+		FText::AsNumber(GameStateRef->MissionMoney[GameInstanceRef->CurrentLevelIndex])));
 }
 
 void UFPSHUD::SetAmmo()
@@ -213,6 +212,50 @@ void UFPSHUD::SetAmmo()
 			FText::FromString(TEXT("{0}/{1}")), 
 			FText::AsNumber(CharacterRef->GetWeaponRef()->CurrentBullet), 
 			FText::AsNumber(CharacterRef->GetWeaponRef()->MaxBullet)));
+	}
+}
+
+void UFPSHUD::SetLevel()
+{
+	if (!Text_Level) return;
+
+	AFPSGameState* GameState = GetWorld() ? GetWorld()->GetGameState<AFPSGameState>() : nullptr;
+	if (GameState)
+	{
+		int32 Level = GameInstanceRef->CurrentLevelIndex + 1;
+
+		Text_Level->SetText(FText::Format(FText::FromString(TEXT("Level {0}")), FText::AsNumber(Level)));
+	}
+}
+
+void UFPSHUD::UpdateSpread(float NewTarget, float DeltaTime)
+{
+	TargetSpread = NewTarget;
+	CurrentSpread = FMath::FInterpTo(CurrentSpread, TargetSpread, DeltaTime, SpreadInterpSpeed);
+}
+
+void UFPSHUD::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	if (IMG_AimIcon_Top)
+	{
+		IMG_AimIcon_Top->SetRenderTranslation(FVector2D(0.f, -CurrentSpread));
+	}
+
+	if (IMG_AimIcon_Bottom)
+	{
+		IMG_AimIcon_Bottom->SetRenderTranslation(FVector2D(0.f, CurrentSpread));
+	}
+
+	if (IMG_AimIcon_Left)
+	{
+		IMG_AimIcon_Left->SetRenderTranslation(FVector2D(-CurrentSpread, 0.f));
+	}
+
+	if (IMG_AimIcon_Right)
+	{
+		IMG_AimIcon_Right->SetRenderTranslation(FVector2D(CurrentSpread, 0.f));
 	}
 }
 

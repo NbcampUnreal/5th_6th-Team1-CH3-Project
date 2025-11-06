@@ -13,6 +13,8 @@ class UVerticalBox;
 class UImage;
 class APlayerCharacter;
 class AFPSItemBase;
+class UFPSGameInstance;
+class AFPSGameState;
 
 
 UCLASS()
@@ -48,6 +50,18 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UImage* IMG_StaminaUp;
 
+	UPROPERTY(meta = (BindWidget))
+	UImage* IMG_AimIcon_Top;
+
+	UPROPERTY(meta = (BindWidget))
+	UImage* IMG_AimIcon_Right;
+
+	UPROPERTY(meta = (BindWidget))
+	UImage* IMG_AimIcon_Bottom;
+
+	UPROPERTY(meta = (BindWidget))
+	UImage* IMG_AimIcon_Left;
+
 	UPROPERTY(meta = (BindWigdet))
 	UTextBlock* Text_Mission;
 
@@ -56,6 +70,9 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	UTextBlock* Text_Time;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* Text_Level;
 
 	APlayerCharacter* CharacterRef;
 
@@ -69,9 +86,15 @@ protected:
 
 	AWeapon* WeaponRef;
 
+	UFPSGameInstance* GameInstanceRef;
+	AFPSGameState* GameStateRef;
+
+	//crosshair
+	float CurrentSpread = 0.f;
+	float TargetSpread = 0.f;
+	float SpreadInterpSpeed = 10.f;
+
 public:
-	UPROPERTY(meta = (BindWidgetAnim), Transient)
-	UWidgetAnimation* FireSpreadAnim;
 
 	UPROPERTY(meta = (BindWidgetAnim), Transient)
 	UWidgetAnimation* HitAnim;
@@ -97,8 +120,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
 	USoundBase* TakeDamageSound;
 
-	void PlayFireAnimation();
-
 	void PlayHitAnimation();
 	void PlayKillAnimation();
 
@@ -113,6 +134,11 @@ public:
 	void SetStaminaBar();
 	void SetMission();
 	void SetAmmo();
+	void SetLevel();
+
+	void UpdateSpread(float NewTarget, float DeltaTime);
+
+	void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	void SetIconVisibility(EStatusIconType IconType, bool bVisible);
 	

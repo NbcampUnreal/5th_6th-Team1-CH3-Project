@@ -17,6 +17,7 @@
 #include "FPSItemBase.h"
 #include "InventoryGridWidget.h"
 #include "FPSItemInterface.h"
+#include "FPSGameInstance.h"
 #include "ItemWidget.h"
 #include "InventoryWidget.h"
 #include "FPSHUD.h"
@@ -154,7 +155,21 @@ void APlayerCharacter::BeginPlay()
 
 	}
 
-	InventoryComponent->Items.SetNum(InventoryComponent->Colums * InventoryComponent->Rows);
+	AFPSGameState* GameState = GetWorld() ? GetWorld()->GetGameState<AFPSGameState>() : nullptr;
+	if (GameState)
+	{
+		Money = GameState->GameInstanceRef->TotalMoney;
+		HP = GameState->GameInstanceRef->SavedHP;
+		PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+		PlayerControllerRef->HUDWidgetRef->SetMission();
+	}
+
+	if (InventoryComponent)
+	{
+		InventoryComponent->Items.SetNum(InventoryComponent->Colums * InventoryComponent->Rows);
+		//InventoryComponent->LoadInventory();
+	}
+
 }
 
 void APlayerCharacter::Tick(float DeltaTime)
@@ -512,7 +527,10 @@ void APlayerCharacter::AddHealth(float amount)
 {
 	HP = FMath::Clamp(HP + amount, 0.0f, MaxHP);
 
-	PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	{
+		PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+	}
 }
 
 void APlayerCharacter::Interact()
@@ -595,9 +613,19 @@ void APlayerCharacter::ToggleInventory()
 
 void APlayerCharacter::Die()
 {
+	GetMesh()->bPauseAnims = true;
+	GetMesh()->bNoSkeletonUpdate = true;
+
 	if (!PlayerControllerRef) return;
 
-	PlayerControllerRef->HUDWidgetRef->RemoveFromParent();
+	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearAllTimersForObject(PlayerControllerRef->HUDWidgetRef);
+		}
+		PlayerControllerRef->HUDWidgetRef->RemoveFromParent();
+	}
 	
 	if (AFPSGameState* GameState = Cast<AFPSGameState>(GetWorld()->GetGameState()))
 	{
