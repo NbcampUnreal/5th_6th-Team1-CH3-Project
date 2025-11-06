@@ -6,9 +6,6 @@
 #include "BaseSpawnVolume.h"
 #include "ItemSpawnVolume.generated.h"
 
-/**
- * 
- */
 UCLASS()
 class TEAMPROJECT_TEAM_1_API AItemSpawnVolume : public ABaseSpawnVolume
 {
