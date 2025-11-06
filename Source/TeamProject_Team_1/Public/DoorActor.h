@@ -12,15 +12,49 @@ class TEAMPROJECT_TEAM_1_API ADoorActor : public AActor
 	GENERATED_BODY()
 	
 public:	
-	// Sets default values for this actor's properties
 	ADoorActor();
 
 protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-public:	
-	// Called every frame
+	UPROPERTY(VisibleAnywhere, Category = "Door")
+	USceneComponent* Root;
+
+	UPROPERTY(VisibleAnywhere, Category = "Door")
+	UStaticMeshComponent* StaticMeshComp;
+
+	UPROPERTY(VisibleAnywhere)
+	class UBoxComponent* TriggerBox;
+
+	bool bIsOpen;
+
+	UPROPERTY(EditAnywhere, Category = "Door Settings")
+	float OpenAngle = 90.f;
+
+	UPROPERTY(EditAnywhere, Category = "Door Settings")
+	float OpenSpeed = 2.f;
+
+	UPROPERTY(EditAnywhere, Category = "Door Settings")
+	float CloseDelay = 3.f;
+
+	FTimerHandle CloseTimerHandle;
+	FRotator ClosedRotation;
+	FRotator TargetRotation;
+
+	UFUNCTION()
+	void OnOverlapBegin(class UPrimitiveComponent* OverlappedComp,
+		AActor* OtherActor, class UPrimitiveComponent* OtherComp,
+		int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+
+	UFUNCTION()
+	void OnOverlapEnd(class UPrimitiveComponent* OverlappedComp,
+		AActor* OtherActor, class UPrimitiveComponent* OtherComp,
+		int32 OtherBodyIndex);
+
+public:
 	virtual void Tick(float DeltaTime) override;
 
+private:
+	void OpenDoor();
+	void CloseDoor();
 };
