@@ -69,6 +69,17 @@ void AWeapon::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	TargetCrosshairSpread = FMath::FInterpTo(TargetCrosshairSpread, SpreadDegrees, DeltaTime, SpreadDecreaseSpeed);
+
+	if (PC)
+	{
+		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(PC);
+		if (PlayerController && PlayerController->HUDWidgetRef && PlayerController->HUDWidgetRef)
+		{
+			PlayerController->HUDWidgetRef->UpdateSpread(TargetCrosshairSpread, DeltaTime);
+		}
+	}
+
 	if (!FMath::IsNearlyZero(CurrentRecoilPitch))
 	{
 		float ApplyAmountPitnch = FMath::FInterpTo(0.f, CurrentRecoilPitch, DeltaTime, InterpSpeed);
@@ -139,9 +150,11 @@ void AWeapon::Fire()
 		return;
 	}
 
-
 	--CurrentBullet;
 	++ContinuousShotCount;
+
+	TargetCrosshairSpread = FMath::Clamp(TargetCrosshairSpread + SpreadIncreasePerShot, SpreadDegrees, MaxCrosshairSpread);
+
 	FVector EyeLocation;
 	FRotator EyeRotation;
 
@@ -152,7 +165,6 @@ void AWeapon::Fire()
 
 		if (PlayerController)
 		{
-			PlayerController->HUDWidgetRef->PlayFireAnimation();
 			PlayerController->HUDWidgetRef->SetAmmo();
 		}
 		

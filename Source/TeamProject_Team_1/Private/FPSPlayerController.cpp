@@ -50,7 +50,37 @@ void AFPSPlayerController::ShowGameOverUI()
 	{
 		HUDWidgetRef->RemoveFromParent();
 
-		GameOverUI->AddToViewport();
 		GameOverUI->PlayGameOverUI();
+		GameOverUI->AddToViewport();
+	}
+}
+
+void AFPSPlayerController::ShowGameCompleteUI()
+{
+	if (!GameOverUIClass) return;
+
+	UGameOverWidget* GameOverUI = CreateWidget<UGameOverWidget>(this, GameOverUIClass);
+
+	if (GameOverUI)
+	{
+		HUDWidgetRef->RemoveFromParent();
+
+		GameOverUI->PlayGameCompleteUI();
+		GameOverUI->AddToViewport();
+	}
+}
+
+void AFPSPlayerController::ShowLevelCompleteUI()
+{
+	if (!GameOverUIClass) return;
+
+	UGameOverWidget* GameOverUI = CreateWidget<UGameOverWidget>(this, GameOverUIClass);
+
+	if (GameOverUI)
+	{
+		HUDWidgetRef->RemoveFromParent();
+
+		GameOverUI->PlayLevelCompleteUI();
+		GameOverUI->AddToViewport();
 	}
 }

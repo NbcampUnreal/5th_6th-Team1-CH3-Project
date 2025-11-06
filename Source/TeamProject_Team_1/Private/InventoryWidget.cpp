@@ -5,6 +5,7 @@
 #include "ItemWidget.h"
 #include "FPSItemBase.h"
 #include "FPSPlayerController.h"
+#include "FPSGameState.h"
 #include "NotificationType.h"
 #include "FPSHUD.h"
 #include "Blueprint/DragDropOperation.h"
@@ -183,6 +184,12 @@ void UInventoryWidget::OnSellButtonClicked()
 	int32 Price = SelectedItem->ItemData.Price;
 
 	CharacterRef->AddMoney(Price);
+
+	AFPSGameState* GameState = GetWorld() ? GetWorld()->GetGameState<AFPSGameState>() : nullptr;
+	if (GameState)
+	{
+		GameState->AddToMoney(Price);
+	}
 
 	CharacterRef->PlayerControllerRef->HUDWidgetRef->PlaySellSound();
 

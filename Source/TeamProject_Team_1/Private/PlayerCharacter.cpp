@@ -1,7 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-
-#include "PlayerCharacter.h"
+﻿#include "PlayerCharacter.h"
 #include "EnhancedInputComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Camera/CameraComponent.h"
@@ -20,9 +17,11 @@
 #include "FPSItemBase.h"
 #include "InventoryGridWidget.h"
 #include "FPSItemInterface.h"
+#include "FPSGameInstance.h"
 #include "ItemWidget.h"
 #include "InventoryWidget.h"
 #include "FPSHUD.h"
+#include "FPSGameState.h"
 #include "Components/VerticalBox.h"
 #include "StatusIconType.h"
 #include "Components/TimelineComponent.h"
@@ -54,7 +53,7 @@ APlayerCharacter::APlayerCharacter() :
 	CameraComp->FirstPersonScale = 0.6f;
 
 	DeathCamSpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("DeathCamSpringArm"));
-	DeathCamSpringArm->SetupAttachment(RootComponent);
+	DeathCamSpringArm->SetupAttachment(GetCapsuleComponent());
 	DeathCamSpringArm->TargetArmLength = 0.f;
 
 	DeathCam = CreateDefaultSubobject<UCameraComponent>(TEXT("DeathCam"));
@@ -156,7 +155,21 @@ void APlayerCharacter::BeginPlay()
 
 	}
 
-	InventoryComponent->Items.SetNum(InventoryComponent->Colums * InventoryComponent->Rows);
+	AFPSGameState* GameState = GetWorld() ? GetWorld()->GetGameState<AFPSGameState>() : nullptr;
+	if (GameState)
+	{
+		Money = GameState->GameInstanceRef->TotalMoney;
+		HP = GameState->GameInstanceRef->SavedHP;
+		PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+		PlayerControllerRef->HUDWidgetRef->SetMission();
+	}
+
+	if (InventoryComponent)
+	{
+		InventoryComponent->Items.SetNum(InventoryComponent->Colums * InventoryComponent->Rows);
+		//InventoryComponent->LoadInventory();
+	}
+
 }
 
 void APlayerCharacter::Tick(float DeltaTime)
@@ -514,7 +527,10 @@ void APlayerCharacter::AddHealth(float amount)
 {
 	HP = FMath::Clamp(HP + amount, 0.0f, MaxHP);
 
-	PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	{
+		PlayerControllerRef->HUDWidgetRef->SetHealthBar();
+	}
 }
 
 void APlayerCharacter::Interact()
@@ -597,14 +613,35 @@ void APlayerCharacter::ToggleInventory()
 
 void APlayerCharacter::Die()
 {
+	GetMesh()->bPauseAnims = true;
+	GetMesh()->bNoSkeletonUpdate = true;
+
 	if (!PlayerControllerRef) return;
+
+	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearAllTimersForObject(PlayerControllerRef->HUDWidgetRef);
+		}
+		PlayerControllerRef->HUDWidgetRef->RemoveFromParent();
+	}
+	
+	if (AFPSGameState* GameState = Cast<AFPSGameState>(GetWorld()->GetGameState()))
+	{
+		GameState->StopBGM();
+	}
 
 	CameraComp->Deactivate();
 	DeathCam->Activate();
 
 	PlayerControllerRef->SetInputMode(FInputModeUIOnly());
-
 	PlayerControllerRef->SetViewTargetWithBlend(this, 0.0f);
+
+	FPSMeshComp->SetSimulatePhysics(true);
+	FPSMeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetCharacterMovement()->DisableMovement();
 
 	UGameplayStatics::SetGlobalTimeDilation(GetWorld(), 0.3f);
 
@@ -633,6 +670,6 @@ void APlayerCharacter::TimelineProgress(float Value)
 {
 	if (DeathCamSpringArm)
 	{
-		DeathCamSpringArm->TargetArmLength = FMath::Lerp(0.f, 300.f, Value);
+		DeathCamSpringArm->TargetArmLength = FMath::Lerp(300.f, 700.f, Value);
 	}
 }

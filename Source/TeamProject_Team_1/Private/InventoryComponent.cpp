@@ -5,6 +5,8 @@
 #include "StatusIconType.h"
 #include "FPSHUD.h"
 #include "FPSPlayerController.h"
+#include "FPSGameInstance.h"
+#include "InventorySaveItem.h"
 #include "Kismet/GameplayStatics.h"
 
 
@@ -18,7 +20,6 @@ UInventoryComponent::UInventoryComponent()
 void UInventoryComponent::BeginPlay()
 {
 	Super::BeginPlay();
-
 }
 
 
@@ -302,4 +303,82 @@ void UInventoryComponent::RefreshAllItems()
 			AllItems.Add(Items[i], IndexToTile(i));
 		}
 	}
+}
+
+void UInventoryComponent::SaveInventory()
+{
+	UFPSGameInstance* GI = UFPSGameInstance::Get(GetWorld());
+	if (!GI) return;
+
+	GI->SavedInventory.Empty();
+
+	for (auto& Pair : GetAllItems())
+	{
+		AFPSItemBase* Item = Pair.Key;
+		FIntPoint Position = Pair.Value;
+
+		if (Item)
+		{
+			UInventorySaveItem* StoredItem = NewObject<UInventorySaveItem>(GI);
+			StoredItem->ItemClass = Item->GetClass();
+			StoredItem->ItemData = Item->ItemData;
+			StoredItem->Position = Position;
+			StoredItem->bIsRotated = Item->GetIsRotated();
+
+			GI->SavedInventory.Add(StoredItem);
+		}
+	}
+
+	GI->SavedWeight = CurrentWeight;
+}
+
+void UInventoryComponent::LoadInventory()
+{
+	UFPSGameInstance* GI = UFPSGameInstance::Get(GetWorld());
+	if (!GI) return;
+
+	Items.Init(nullptr, Colums * Rows);
+	AllItems.Empty();
+	CurrentWeight = 0.f;
+
+	if (GI->SavedInventory.Num() == 0)
+	{
+		if (InventoryWidgetRef)
+		{
+			InventoryWidgetRef->UpdateWeightUI();
+		}
+
+		if (InventoryGridWidgetRef)
+		{
+			InventoryGridWidgetRef->Refresh();
+		}
+
+		return;
+	}
+
+	for (const UInventorySaveItem* SavedItem : GI->SavedInventory)
+	{
+		if (!SavedItem) continue;
+		
+		AFPSItemBase* NewItem = NewObject<AFPSItemBase>(GetOwner(), SavedItem->ItemClass);
+
+		if (NewItem)
+		{
+			NewItem->ItemData = SavedItem->ItemData;
+			if (SavedItem->bIsRotated) NewItem->RotateItem();
+
+			int32 TopLeftIndex = TileToIndex(SavedItem->Position);
+			AddItemAt(NewItem, TopLeftIndex);
+		}
+	}
+
+	RefreshAllItems();
+
+	CurrentWeight = GI->SavedWeight;
+
+	if (InventoryWidgetRef)
+		InventoryWidgetRef->UpdateWeightUI();
+
+	if (InventoryGridWidgetRef) 
+		InventoryGridWidgetRef->Refresh();
 }
