@@ -87,14 +87,16 @@ void AWeapon::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	TargetCrosshairSpread = FMath::FInterpTo(TargetCrosshairSpread, SpreadDegrees, DeltaTime, SpreadDecreaseSpeed);
-
+	if (!bIsFire) 
+	{
+		CurrentSpreadDegrees = FMath::FInterpTo(CurrentSpreadDegrees, SpreadDegrees, DeltaTime, SpreadDecreaseSpeed);
+	}
 	if (PC)
 	{
 		AFPSPlayerController* PlayerController = Cast<AFPSPlayerController>(PC);
 		if (PlayerController && PlayerController->HUDWidgetRef && PlayerController->HUDWidgetRef)
 		{
-			PlayerController->HUDWidgetRef->UpdateSpread(TargetCrosshairSpread, DeltaTime);
+			PlayerController->HUDWidgetRef->UpdateSpread(CurrentSpreadDegrees*8, DeltaTime);
 		}
 	}
 
@@ -177,8 +179,6 @@ void AWeapon::Fire()
 	--CurrentBullet;
 	++ContinuousShotCount;
 
-	TargetCrosshairSpread = FMath::Clamp(TargetCrosshairSpread + SpreadIncreasePerShot, SpreadDegrees, MaxCrosshairSpread);
-
 	FVector EyeLocation;
 	FRotator EyeRotation;
 
@@ -214,7 +214,7 @@ void AWeapon::Fire()
 			this,
 			FireSound,
 			MuzzleLoc,
-			1.0f,
+			0.5f,
 			1.0f,
 			0.0f,
 			FireSoundAttenuation
