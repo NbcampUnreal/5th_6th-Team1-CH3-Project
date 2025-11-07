@@ -30,18 +30,6 @@ public:
 
 	virtual void Tick(float DeltaTime) override;
 
-	UFUNCTION()
-<<<<<<< HEAD
-	virtual float TakeDamage(
-		float DamageAmount,
-		struct FDamageEvent const& DamageEvent,
-		AController* EventInstigator,
-		AActor* DamageCauser
-	)override;
-
-	UFUNCTION(BlueprintCallable)
-=======
->>>>>>> f7d3355509c49b44a1093e8e1bce022d4cc206fd
 	virtual void Die();
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);
