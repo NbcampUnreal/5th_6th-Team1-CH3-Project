@@ -24,11 +24,6 @@ void AAssassinAIController::StartBehaviorTree()
 void AAssassinAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
-}
-
-void AAssassinAIController::BeginPlay()
-{
-	Super::BeginPlay();
 
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 
@@ -40,6 +35,13 @@ void AAssassinAIController::BeginPlay()
 
 		StartBehaviorTree();
 	}
+}
+
+void AAssassinAIController::BeginPlay()
+{
+	Super::BeginPlay();
+
+	
 }
 
 bool AAssassinAIController::IsVisibleToPlayer()
