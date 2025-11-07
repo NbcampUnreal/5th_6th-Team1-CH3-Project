@@ -62,6 +62,9 @@ public:
 	void StopBGM();
 
 	UFPSGameInstance* GameInstanceRef;
+
+	UFUNCTION(BlueprintCallable, Category = "Level")
+	float GetLevelScale() const;
 protected:
 	FTimerHandle TimerHanlde_Countdown;
 
