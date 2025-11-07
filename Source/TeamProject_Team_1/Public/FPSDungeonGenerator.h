@@ -2,7 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "EnemySpawnVolume.h"
+#include "ItemSpawnVolume.h"
 #include "FPSDungeonGenerator.generated.h"
+
 
 USTRUCT()
 struct FIntRectSimple
@@ -104,7 +107,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Actors|Door")
 	TSubclassOf<AActor> DoorClass;
 
+	UPROPERTY(EditAnywhere, Category = "Actors|Shop")
+	TSubclassOf<AActor> ShopClass;
+
 	FVector WallSize;
+	FVector HallWallSize;
 	FVector FloorSize;
 
 	TSet<FIntPoint> RoomTiles;
@@ -112,12 +119,21 @@ protected:
 
 	void UpdateMeshSizes();
 
+	UPROPERTY(EditAnywhere, Category = "Enemy Spawning")
+	TSubclassOf<class AEnemySpawnVolume> EnemySpawnVolumeClass;
+
+	UPROPERTY(EditAnywhere, Category = "Item Spawning")
+	TSubclassOf<class AItemSpawnVolume> ItemSpawnVolumeClass;
 private:
 	void GenerateDungeonBSP();
 	bool SplitNode(FBSPNode* Node);
 	void CreateRooms(FBSPNode* Node);
 	void GenerateHallways(FBSPNode* Node);
 	FBSPNode* FindLeafWithRoom(FBSPNode* Node);
+	void SpawnCharacter();
+	void SpawnEnemyVolumes();
+	void SpawnItemVolumes();
+	void SpawnShop();
 	void SpawnAll();
 	void BuildRoom(const FIntRectSimple& R);
 	void BuildHallRect(const FHallwaySeg& H);

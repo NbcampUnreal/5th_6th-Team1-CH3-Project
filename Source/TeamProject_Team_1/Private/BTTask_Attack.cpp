@@ -54,6 +54,7 @@ EBTNodeResult::Type UBTTask_Attack::ExecuteTask(UBehaviorTreeComponent& OwnerCom
 				}
 			}
 			Enemy->CurrentWeapon->StartAttack();
+			UE_LOG(LogTemp, Error, TEXT("StartAttack"));
 			return EBTNodeResult::Succeeded;
 		}
 	}

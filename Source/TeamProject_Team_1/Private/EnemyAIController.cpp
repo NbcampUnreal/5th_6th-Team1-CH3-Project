@@ -58,11 +58,6 @@ UBlackboardComponent* AEnemyAIController::GetBlackboardComp() const
 void AEnemyAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
-}
-
-void AEnemyAIController::BeginPlay()
-{
-	Super::BeginPlay();
 
 	if (BlackboardComp)
 	{
@@ -79,10 +74,15 @@ void AEnemyAIController::BeginPlay()
 			&AEnemyAIController::OnPerceptionUpdated
 		);
 	}
-
-	AIChar = Cast<AEnemyBase>(GetPawn());
+	APawn* NewPawn = InPawn;
+	AIChar = Cast<AEnemyBase>(NewPawn);
 
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+}
+
+void AEnemyAIController::BeginPlay()
+{
+	Super::BeginPlay();
 }
 
 void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)

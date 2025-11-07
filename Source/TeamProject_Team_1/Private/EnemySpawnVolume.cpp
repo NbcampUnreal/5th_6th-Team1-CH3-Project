@@ -1,22 +1,50 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "EnemySpawnVolume.h"
+#include "EnemyBase.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "Engine/DataTable.h"
+#include "EnemyData.h"
 
 AEnemySpawnVolume::AEnemySpawnVolume()
 {
+    PrimaryActorTick.bCanEverTick = false;
 }
 
 void AEnemySpawnVolume::BeginPlay()
 {
-	Super::BeginPlay();
+    Super::BeginPlay();
 
-	if (EnemyClass)
-	{
-		for (int32 i = 0; i < MaxSpawnCount; ++i)
-		{
-			SpawnObject(EnemyClass);
-			CurrentSpawned++;
-		}
-	}
+    if (EnemyDataTable)
+    {
+        SpawnEnemiesFromTable();
+    }
+}
+
+void AEnemySpawnVolume::SpawnEnemiesFromTable()
+{
+    static const FString Context(TEXT("Enemy Spawn Context"));
+    TArray<FEnemyData*> Rows;
+    EnemyDataTable->GetAllRows(Context, Rows);
+
+    for (FEnemyData* Row : Rows)
+    {
+        if (!Row || !Row->EnemyClass) continue;
+
+        if (FMath::FRand() > Row->SpawnChance)
+            continue;
+
+        int32 SpawnCount = FMath::Clamp(FMath::RoundToInt(BaseSpawnCount * LevelScale), 1, 20);
+
+        for (int32 i = 0; i < SpawnCount; ++i)
+        {
+            FVector SpawnPos = GetRandomPointInVolume();
+            FRotator SpawnRot = UKismetMathLibrary::RandomRotator(true);
+
+            AEnemyBase* SpawnedEnemy = GetWorld()->SpawnActor<AEnemyBase>(
+                Row->EnemyClass,
+                SpawnPos,
+                SpawnRot
+            );
+
+        }
+    }
 }

@@ -174,6 +174,7 @@ public:
 
 	void UpdateMovementSpeed();
 
+	UFUNCTION()
 	virtual float TakeDamage(
 		float DamageAmount,
 		struct FDamageEvent const& DamageEvent,
@@ -249,8 +250,6 @@ protected:
 
 
 	void OnSlowMotionEnd();
-
-	bool IsDying = false;
 
 	bool bIsMove = false;
 

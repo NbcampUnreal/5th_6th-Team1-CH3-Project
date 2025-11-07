@@ -24,13 +24,6 @@ void AAssassinAIController::StartBehaviorTree()
 void AAssassinAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
-}
-
-void AAssassinAIController::BeginPlay()
-{
-	Super::BeginPlay();
-
-	AIChar = Cast<AEnemyBase>(GetPawn());
 
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 
@@ -42,6 +35,13 @@ void AAssassinAIController::BeginPlay()
 
 		StartBehaviorTree();
 	}
+}
+
+void AAssassinAIController::BeginPlay()
+{
+	Super::BeginPlay();
+
+	
 }
 
 bool AAssassinAIController::IsVisibleToPlayer()
@@ -62,29 +62,34 @@ bool AAssassinAIController::IsVisibleToPlayer()
 	bool bInViewAngle = Dot > 0.173f;
 
 	if (!bInViewAngle)
+	{
+		Enemy->GetCharacterMovement()->MaxWalkSpeed = Enemy->WalkSpeed;
 		return false;
+	}
 
 	FHitResult Hit;
 	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(Enemy);
+	Params.AddIgnoredActor(Player);
 	Params.bTraceComplex = true;
+	
 
 	GetWorld()->LineTraceSingleByChannel(
 		Hit,
-		Enemy->GetActorLocation(),
 		CamLoc,
-		ECC_Visibility,
+		Enemy->GetActorLocation(),
+		ECC_GameTraceChannel2,
 		Params
 	);
-	if ((Hit.GetActor() == Player))
+
+	if ((Hit.GetActor() == Enemy))
 	{
-		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
+		Enemy->GetCharacterMovement()->MaxWalkSpeed = Enemy->WalkSpeed * Enemy->WalkMultiplyer;
 	}
 	else
 	{
-		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
+		Enemy->GetCharacterMovement()->MaxWalkSpeed = Enemy->WalkSpeed;
 	}
-	return (Hit.GetActor() == Player);
+	return (Hit.GetActor() == Enemy);
 }
 
 UBlackboardComponent* AAssassinAIController::GetBlackboardComp() const

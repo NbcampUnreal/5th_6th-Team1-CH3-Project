@@ -5,6 +5,7 @@
 #include "EnemyAIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Perception/AIPerceptionTypes.h"
+#include "Weapon.h"
 
 AEnemySoldier::AEnemySoldier()
 {
@@ -15,4 +16,15 @@ AEnemySoldier::AEnemySoldier()
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
+void AEnemySoldier::BeginPlay()
+{
+	Super::BeginPlay();
+	AWeapon* WeaponGun = Cast<AWeapon>(CurrentWeapon);
+	CurrentWeapon->Damage = CurrentWeapon->Damage / DamageDecrease;
+	if (WeaponGun) 
+	{
+		WeaponGun->RateOfFire = WeaponGun->RateOfFire / FirRateDecrease;
+		WeaponGun->TimeBetweensShots = 60.f / WeaponGun->RateOfFire;
+	}
+}
 

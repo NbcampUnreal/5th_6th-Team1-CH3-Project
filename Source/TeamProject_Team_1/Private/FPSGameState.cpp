@@ -218,3 +218,9 @@ void AFPSGameState::StartTimer(int32 TotalTime)
         true
     );
 }
+
+float AFPSGameState::GetLevelScale() const
+{
+    // 레벨이 높아질수록 적의 스폰 강도 증가
+    return FMath::Clamp(1.0f + (CurrentLevelIndex * 0.3f), 1.0f, 3.0f);
+}

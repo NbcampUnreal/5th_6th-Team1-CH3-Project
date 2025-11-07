@@ -30,8 +30,7 @@ protected:
 	USkeletalMeshComponent* ThirdPersonMesh;
 
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
-	float RateOfFire = 600.f;
+	
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Montage")
 	UAnimMontage* ReloadMontage;
@@ -98,6 +97,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	int32 CurrentBullet;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	float RateOfFire = 600.f;
 
 	FTimerHandle TimerHandle_TimeBetweenShots;
 	float TimeBetweensShots = 60.f / RateOfFire;

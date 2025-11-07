@@ -35,20 +35,6 @@ void ACharacterBase::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 }
 
-float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
-{
-	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-	HP -= ActualDamage;
-
-	if (HP <= 0.f)
-	{
-		Die();
-		UE_LOG(LogTemp, Error, TEXT("%s is Dead"), *GetName());
-	}
-
-	return ActualDamage;
-}
-
 void ACharacterBase::Die()
 {
 	PlayMontage(DeadMontage);
@@ -85,7 +71,7 @@ void ACharacterBase::PlayMontage(UAnimMontage* Montage, float PlayRate)
 
 	if (AnimInstance->Montage_IsPlaying(Montage)) return;
 
-	AnimInstance->Montage_Play(Montage,PlayRate);
+	MontageLength = AnimInstance->Montage_Play(Montage,PlayRate);
 
 	if (FPSMeshComp)
 	{

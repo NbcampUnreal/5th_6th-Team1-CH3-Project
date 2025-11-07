@@ -15,6 +15,11 @@ class TEAMPROJECT_TEAM_1_API AEnemyBase : public ACharacterBase
 public:
 	AEnemyBase();
 
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	TMap<FString, float> DamageMultipliers;
+
+	float GetDamageMultiplier(const FName& BoneName) const;
+
 	UFUNCTION()
 	virtual void AlertNearbyEnemies(AActor* InstigatorActor);
 
@@ -39,10 +44,36 @@ public:
 
 	virtual ~AEnemyBase() = default;
 
+	UFUNCTION()
 	virtual float TakeDamage(
 		float DamageAmount,
 		struct FDamageEvent const& DamageEvent,
 		AController* EventInstigator,
 		AActor* DamageCauser
 	)override;
+
+	FTimerHandle DeadTimer;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dead")
+	float DestroyInterval = 5.f;
+
+	UFUNCTION()
+	virtual void DestroyEnemy();
+
+	FTimerHandle SoundTimerHandle;
+
+	UPROPERTY(EditAnywhere, Category = "Sound")
+	USoundBase* MonsterSound;
+
+	UPROPERTY(EditAnywhere, Category = "Sound")
+	float SoundInterval = 5.f;
+
+	virtual void BeginPlay() override;
+
+	UFUNCTION()
+	void PlayVoiceSound();
+
+	UPROPERTY(EditAnywhere, Category = "Sound")
+	USoundAttenuation* AttenuationSettings;
+
 };

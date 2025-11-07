@@ -16,6 +16,7 @@
 #include "Components/DecalComponent.h"
 #include "EnemyAIController.h"
 #include "CharacterBase.h"
+#include "Components/CapsuleComponent.h"
 
 AWeapon::AWeapon()
 {
@@ -53,6 +54,8 @@ AWeapon::AWeapon()
 	ReloadSoundAttenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
 	ReloadSoundAttenuation->Attenuation.AttenuationShapeExtents = FVector(1500.0f);
 	ReloadSoundAttenuation->Attenuation.FalloffDistance = 500.0f;
+
+	Damage = 20.f;
 }
 
 void AWeapon::BeginPlay()
@@ -75,13 +78,7 @@ void AWeapon::BeginPlay()
 		this->AC = AC;
 		UE_LOG(LogTemp, Error, TEXT("AC is ON"));
 	}
-	
-	Damage = 20.f;
-
-
 }
-
-
 
 void AWeapon::Tick(float DeltaTime)
 {
@@ -158,7 +155,6 @@ void AWeapon::OnReloadFinished()
 		{
 			PlayerController->HUDWidgetRef->SetAmmo();
 		}
-
 	}
 
 	OnReloadFinishedDelegate.Broadcast();
@@ -253,9 +249,11 @@ void AWeapon::Fire()
 		AActor* HitActor = HitResult.GetActor();
 		if (HitActor)
 		{
+			float ResultDamage = Damage;
+
 			UGameplayStatics::ApplyPointDamage(
 				HitActor,
-				Damage,
+				ResultDamage,
 				ShotDirection,
 				HitResult,
 				Controller,

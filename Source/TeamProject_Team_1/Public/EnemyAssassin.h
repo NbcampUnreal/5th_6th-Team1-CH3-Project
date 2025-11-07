@@ -13,7 +13,5 @@ class TEAMPROJECT_TEAM_1_API AEnemyAssassin : public AEnemyBase
 
 public:
 	AEnemyAssassin();
-
-	virtual void BeginPlay() override;
 	
 };
