@@ -30,8 +30,6 @@ void AAssassinAIController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	AIChar = Cast<AEnemyBase>(GetPawn());
-
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 
 	if (BlackboardComp)
@@ -63,7 +61,7 @@ bool AAssassinAIController::IsVisibleToPlayer()
 
 	if (!bInViewAngle)
 	{
-		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
+		Enemy->GetCharacterMovement()->MaxWalkSpeed = Enemy->WalkSpeed;
 		return false;
 	}
 
@@ -83,11 +81,11 @@ bool AAssassinAIController::IsVisibleToPlayer()
 
 	if ((Hit.GetActor() == Enemy))
 	{
-		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
+		Enemy->GetCharacterMovement()->MaxWalkSpeed = Enemy->WalkSpeed * Enemy->WalkMultiplyer;
 	}
 	else
 	{
-		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
+		Enemy->GetCharacterMovement()->MaxWalkSpeed = Enemy->WalkSpeed;
 	}
 	return (Hit.GetActor() == Enemy);
 }

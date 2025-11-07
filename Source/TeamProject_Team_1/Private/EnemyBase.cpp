@@ -32,10 +32,11 @@ AEnemyBase::AEnemyBase()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_GameTraceChannel1,ECollisionResponse::ECR_Ignore);
 
 	DamageMultipliers.Add("head", 2.0f);
-	DamageMultipliers.Add("neck", 1.5f);
-	DamageMultipliers.Add("spine", 1.0f);
-	DamageMultipliers.Add("arm", 0.7f);
-	DamageMultipliers.Add("leg", 0.5f);
+	DamageMultipliers.Add("spine_01", 1.0f);  // 몸통
+	DamageMultipliers.Add("upperarm_l", 0.7f);
+	DamageMultipliers.Add("upperarm_r", 0.7f);
+	DamageMultipliers.Add("thigh_l", 0.5f);
+	DamageMultipliers.Add("thigh_r", 0.5f);
 }
 
 void AEnemyBase::Die()
@@ -54,6 +55,7 @@ void AEnemyBase::Die()
 	GetWorldTimerManager().ClearTimer(SoundTimerHandle);
 
 	USkeletalMeshComponent* MeshComp = GetMesh();
+
 	if (MeshComp)
 	{
 		MeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
@@ -94,6 +96,7 @@ float AEnemyBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent
 	{
 		float Multiplier = GetDamageMultiplier(PointEvent->HitInfo.BoneName);
 		ActualDamage *= Multiplier;
+		UE_LOG(LogTemp, Error, TEXT("Bone Name = %s , Damage = %.2f"), *PointEvent->HitInfo.BoneName.ToString(), ActualDamage);
 	}
 
 	HP -= ActualDamage;
@@ -166,14 +169,26 @@ void AEnemyBase::PlayVoiceSound()
 
 float AEnemyBase::GetDamageMultiplier(const FName& BoneName) const
 {
-	FString Bone = BoneName.ToString().ToLower();
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (!MeshComp) return 1.0f;
 
-	for (const auto& Pair : DamageMultipliers)
+	int32 BoneIndex = MeshComp->GetBoneIndex(BoneName);
+	if (BoneIndex == INDEX_NONE) return 1.0f;
+	
+	while (BoneIndex != INDEX_NONE)
 	{
-		if (Bone.Contains(Pair.Key))
-			return Pair.Value;
-	}
+		FName CurrentBone = MeshComp->GetBoneName(BoneIndex);
 
+		FString Bonestr = CurrentBone.ToString().ToLower();
+
+		for (const auto& Pair : DamageMultipliers)
+		{
+			if (Bonestr.Contains(Pair.Key))
+				return Pair.Value;
+		}
+
+		BoneIndex = MeshComp->GetBoneIndex(MeshComp->GetParentBone(CurrentBone));
+	}
 	return 1.0f;
 }
 
