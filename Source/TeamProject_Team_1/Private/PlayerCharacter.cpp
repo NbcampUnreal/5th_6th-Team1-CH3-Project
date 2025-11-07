@@ -452,9 +452,16 @@ void APlayerCharacter::UpdateMovementSpeed()
 
 float APlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
-	if (IsDying) return 0;
+	if (IsDead) return 0;
 	float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
+	HP -= ActualDamage;
+
+	if (HP <= 0.f)
+	{
+		Die();
+		UE_LOG(LogTemp, Error, TEXT("%s is Dead"), *GetName());
+	}
 
 	if (PlayerControllerRef)
 	{
@@ -641,14 +648,12 @@ void APlayerCharacter::ToggleInventory()
 
 void APlayerCharacter::Die()
 {
-	GetMesh()->bPauseAnims = true;
-	GetMesh()->bNoSkeletonUpdate = true;
-
 	if (!PlayerControllerRef) return;
-	if (IsDying) return;
+	if (IsDead) return;
 
+	Super::Die();
 
-	IsDying = true;
+	IsDead = true;
 
 	if (PlayerControllerRef && PlayerControllerRef->HUDWidgetRef)
 	{
@@ -670,8 +675,6 @@ void APlayerCharacter::Die()
 	PlayerControllerRef->SetInputMode(FInputModeUIOnly());
 	PlayerControllerRef->SetViewTargetWithBlend(this, 0.0f);
 
-	FPSMeshComp->SetSimulatePhysics(true);
-	FPSMeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetCharacterMovement()->DisableMovement();
 

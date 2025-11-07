@@ -62,21 +62,26 @@ bool AAssassinAIController::IsVisibleToPlayer()
 	bool bInViewAngle = Dot > 0.173f;
 
 	if (!bInViewAngle)
+	{
+		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
 		return false;
+	}
 
 	FHitResult Hit;
 	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(Enemy);
+	Params.AddIgnoredActor(Player);
 	Params.bTraceComplex = true;
+	
 
 	GetWorld()->LineTraceSingleByChannel(
 		Hit,
-		Enemy->GetActorLocation(),
 		CamLoc,
-		ECC_Visibility,
+		Enemy->GetActorLocation(),
+		ECC_GameTraceChannel2,
 		Params
 	);
-	if ((Hit.GetActor() == Player))
+
+	if ((Hit.GetActor() == Enemy))
 	{
 		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed * AIChar->WalkMultiplyer;
 	}
@@ -84,7 +89,7 @@ bool AAssassinAIController::IsVisibleToPlayer()
 	{
 		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
 	}
-	return (Hit.GetActor() == Player);
+	return (Hit.GetActor() == Enemy);
 }
 
 UBlackboardComponent* AAssassinAIController::GetBlackboardComp() const

@@ -39,15 +39,15 @@ AMeleeWeapon::AMeleeWeapon()
 
 	AttackBox->OnComponentBeginOverlap.AddDynamic(this, &AMeleeWeapon::OnAttackOverlap);
 	AttackBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	Range = 200.f;
+	Damage = 10.f;
 }
 
 void AMeleeWeapon::BeginPlay()
 {
 	Super::BeginPlay();
-	Range = 200.f;
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
-
-	Damage = 10.f;
 }
 
 void AMeleeWeapon::StartAttack()

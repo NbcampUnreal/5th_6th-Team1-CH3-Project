@@ -11,7 +11,9 @@
 #include "Perception/AISense_Damage.h"
 #include "Weaponbase.h"
 #include "GameFramework/CharacterMovementComponent.h"
-
+#include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Engine/DamageEvents.h"
 
 
 AEnemyBase::AEnemyBase()
@@ -19,18 +21,56 @@ AEnemyBase::AEnemyBase()
 	WalkSpeed = 300.f;
 	HP = 100;
 
-    GetCharacterMovement()->bUseRVOAvoidance = true;
-    GetCharacterMovement()->AvoidanceConsiderationRadius = 200.f;//감지범위
-    GetCharacterMovement()->AvoidanceWeight = 0.2f;//강도
-    GetCharacterMovement()->SetRVOAvoidanceWeight(0.2f);
+	GetCharacterMovement()->bUseRVOAvoidance = true;
+	GetCharacterMovement()->AvoidanceConsiderationRadius = 200.f;
+	GetCharacterMovement()->AvoidanceWeight = 0.2f;
+	GetCharacterMovement()->SetRVOAvoidanceWeight(0.2f);
 
-    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_GameTraceChannel1,ECollisionResponse::ECR_Ignore);
+
+	DamageMultipliers.Add("head", 2.0f);
+	DamageMultipliers.Add("neck", 1.5f);
+	DamageMultipliers.Add("spine", 1.0f);
+	DamageMultipliers.Add("arm", 0.7f);
+	DamageMultipliers.Add("leg", 0.5f);
 }
 
 void AEnemyBase::Die()
 {
-    CurrentWeapon->Destroy();
-    Destroy();
+	GetCharacterMovement()->DisableMovement();
+
+	AAIController* AIController = Cast<AAIController>(GetController());
+	if (AIController)
+	{
+		AIController->UnPossess();
+		AIController->Destroy();
+	}
+
+	CurrentWeapon->StopAttack();
+
+	GetWorldTimerManager().ClearTimer(SoundTimerHandle);
+
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (MeshComp)
+	{
+		MeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
+		MeshComp->bBlendPhysics = true;
+		MeshComp->SetSimulatePhysics(true);
+		MeshComp->SetAllBodiesSimulatePhysics(true);
+		MeshComp->WakeAllRigidBodies();
+	}
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	GetWorldTimerManager().SetTimer(
+		DeadTimer,
+		this,
+		&AEnemyBase::DestroyEnemy,
+		DestroyInterval,
+		false
+	);
 }
 
 float AEnemyBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
@@ -49,10 +89,21 @@ float AEnemyBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent
 		}
 	}
 
+	const FPointDamageEvent* PointEvent = (const FPointDamageEvent*)&DamageEvent;
+	if (PointEvent && PointEvent->HitInfo.BoneName != NAME_None)
+	{
+		float Multiplier = GetDamageMultiplier(PointEvent->HitInfo.BoneName);
+		ActualDamage *= Multiplier;
+	}
+
+	HP -= ActualDamage;
+
 	if (HP <= 0.f)
 	{
-		if (AttackerPawn)
+		Die();
+		if (!IsDead&&AttackerPawn)
 		{
+			IsDead = true;
 			APlayerCharacter* AttackingPlayer = Cast<APlayerCharacter>(AttackerPawn);
 
 			if (AttackingPlayer && AttackingPlayer->PlayerControllerRef->HUDWidgetRef)
@@ -62,86 +113,138 @@ float AEnemyBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent
 		}
 	}
 
-    UAISense_Damage::ReportDamageEvent(
-        GetWorld(), 
-        this,
-        AttackerPawn,
-        DamageAmount,
-        DamageCauser->GetActorLocation(),
-        GetActorLocation()
-    );
+	UAISense_Damage::ReportDamageEvent(
+		GetWorld(),
+		this,
+		AttackerPawn,
+		DamageAmount,
+		DamageCauser->GetActorLocation(),
+		GetActorLocation()
+	);
 
 	return ActualDamage;
 }
 
+void AEnemyBase::DestroyEnemy()
+{
+	CurrentWeapon->Destroy();
+	Destroy();
+}
+
+void AEnemyBase::BeginPlay()
+{
+	Super::BeginPlay();
+
+	GetWorldTimerManager().SetTimer(
+		SoundTimerHandle,
+		this,
+		&AEnemyBase::PlayVoiceSound,
+		SoundInterval+FMath::RandRange(0.f,5.f),
+		true,
+		1.0f
+	);
+}
+
+void AEnemyBase::PlayVoiceSound()
+{
+	if (MonsterSound && GetMesh())
+	{
+		UAudioComponent* AudioComp = UGameplayStatics::SpawnSoundAttached(
+			MonsterSound, 
+			GetMesh(),
+			NAME_None,
+			FVector::ZeroVector,
+			EAttachLocation::KeepRelativeOffset,
+			true,
+			1.f,
+			1.f,
+			0.f,
+			AttenuationSettings
+		);
+	}
+}
+
+float AEnemyBase::GetDamageMultiplier(const FName& BoneName) const
+{
+	FString Bone = BoneName.ToString().ToLower();
+
+	for (const auto& Pair : DamageMultipliers)
+	{
+		if (Bone.Contains(Pair.Key))
+			return Pair.Value;
+	}
+
+	return 1.0f;
+}
+
 void AEnemyBase::AlertNearbyEnemies(AActor* InstigatorActor)
 {
-    DrawDebugSphere(GetWorld(), GetActorLocation(), AlertRadius, 16, FColor::Red, false, 2.f);
-    UWorld* World = GetWorld();
-    if (!World) return;
+	DrawDebugSphere(GetWorld(), GetActorLocation(), AlertRadius, 16, FColor::Red, false, 2.f);
+	UWorld* World = GetWorld();
+	if (!World) return;
 
-    TArray<FOverlapResult> Overlaps;
-    FCollisionObjectQueryParams ObjectParams(ECC_Pawn);
-    FCollisionQueryParams QueryParams(NAME_None, false, this);
-    FCollisionShape Sphere = FCollisionShape::MakeSphere(AlertRadius);
+	TArray<FOverlapResult> Overlaps;
+	FCollisionObjectQueryParams ObjectParams(ECC_Pawn);
+	FCollisionQueryParams QueryParams(NAME_None, false, this);
+	FCollisionShape Sphere = FCollisionShape::MakeSphere(AlertRadius);
 
-    bool bHit = World->OverlapMultiByObjectType(
-        Overlaps,
-        GetActorLocation(),
-        FQuat::Identity,
-        ObjectParams,
-        Sphere,
-        QueryParams
-    );
+	bool bHit = World->OverlapMultiByObjectType(
+		Overlaps,
+		GetActorLocation(),
+		FQuat::Identity,
+		ObjectParams,
+		Sphere,
+		QueryParams
+	);
 
-    if (bHit)
-    {
-        for (const FOverlapResult& Result : Overlaps)
-        {
-            AActor* Actor = Result.GetActor();
-            if (Actor && Actor != this)
-            {
-                AEnemyBase* OtherEnemy = Cast<AEnemyBase>(Actor);
-                if (!OtherEnemy) return;
-                AEnemyAIController* OtherEnemyAC = Cast<AEnemyAIController>(OtherEnemy->GetController());
-                if (!OtherEnemyAC) return;
-                
-                OtherEnemyAC->OnAllyAlerted(InstigatorActor);
-            }
-        }
-    }
+	if (bHit)
+	{
+		for (const FOverlapResult& Result : Overlaps)
+		{
+			AActor* Actor = Result.GetActor();
+			if (Actor && Actor != this)
+			{
+				AEnemyBase* OtherEnemy = Cast<AEnemyBase>(Actor);
+				if (!OtherEnemy) return;
+				AEnemyAIController* OtherEnemyAC = Cast<AEnemyAIController>(OtherEnemy->GetController());
+				if (!OtherEnemyAC) return;
+
+				OtherEnemyAC->OnAllyAlerted(InstigatorActor);
+			}
+		}
+	}
 }
 
 void AEnemyBase::SetAlerted(bool IsAlerted)
 {
-    bIsAlerted = IsAlerted;
+	bIsAlerted = IsAlerted;
 
-    if (bIsAlerted)
-    {
-        GetWorldTimerManager().ClearTimer(ClearAlertTimer);
-    }
-    AEnemyAIController* AC = Cast<AEnemyAIController>(GetController());
-    if (!AC) return;
-    UBlackboardComponent* BB = AC->GetBlackboardComp();
-    BB->SetValueAsBool(TEXT("bIsAlerted"), IsAlerted);
+	if (bIsAlerted)
+	{
+		GetWorldTimerManager().ClearTimer(ClearAlertTimer);
+	}
+	AEnemyAIController* AC = Cast<AEnemyAIController>(GetController());
+	if (!AC) return;
+	UBlackboardComponent* BB = AC->GetBlackboardComp();
+	BB->SetValueAsBool(TEXT("bIsAlerted"), IsAlerted);
 }
 
 void AEnemyBase::SetClearAlert()
 {
-    TWeakObjectPtr<AEnemyBase> WeakPtr(this);
-    
-    GetWorldTimerManager().SetTimer(
-        ClearAlertTimer,
-        [WeakPtr]()
-        {
-            if (WeakPtr.IsValid())
-            {
-                WeakPtr->SetAlerted(false);
-            }
-        },
-        ClearTime,
-        false
-    );
+	TWeakObjectPtr<AEnemyBase> WeakPtr(this);
+
+	GetWorldTimerManager().SetTimer(
+		ClearAlertTimer,
+		[WeakPtr]()
+		{
+			if (WeakPtr.IsValid())
+			{
+				WeakPtr->SetAlerted(false);
+			}
+		},
+		ClearTime,
+		false
+	);
 }
 
 

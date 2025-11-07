@@ -15,14 +15,7 @@ AEnemyAssassin::AEnemyAssassin()
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
+	ThirdPersonWeaponSocket = FName("WeaponSocket");
 }
 
-void AEnemyAssassin::BeginPlay()
-{
-	Super::BeginPlay();
 
-	if (CurrentWeapon)
-	{
-		CurrentWeapon->Damage = 100.f;
-	}
-}

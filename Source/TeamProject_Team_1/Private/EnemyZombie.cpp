@@ -15,6 +15,8 @@ AEnemyZombie::AEnemyZombie()
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	ThirdPersonWeaponSocket = FName("WeaponSocket");
+
+	DamageMultipliers["head"] = 5.0f;
 }
 
 void AEnemyZombie::BeginPlay()

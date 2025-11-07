@@ -31,14 +31,6 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	UFUNCTION()
-	virtual float TakeDamage(
-		float DamageAmount,
-		struct FDamageEvent const& DamageEvent,
-		AController* EventInstigator,
-		AActor* DamageCauser
-	)override;
-
-	UFUNCTION()
 	virtual void Die();
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);
@@ -66,6 +58,8 @@ public:
 	UFUNCTION()
 	virtual void PlayMontage(UAnimMontage* Montage, float PlayRate = 1.f);
 
+	FOnMontageEnded DefaultMontageEndDelegate;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Component")
 	USkeletalMeshComponent* FPSMeshComp = nullptr;
 
@@ -81,5 +75,11 @@ public:
 
 	UFUNCTION()
 	void UpdateFootStepInterval();
+
+
+	UPROPERTY(BlueprintReadOnly,Category = "Dead")
+	bool IsDead = false;
+
+	float MontageLength;
 
 };
