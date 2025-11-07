@@ -38,7 +38,7 @@ public:
 		AActor* DamageCauser
 	)override;
 
-	UFUNCTION()
+	UFUNCTION(BlueprintCallable)
 	virtual void Die();
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);
