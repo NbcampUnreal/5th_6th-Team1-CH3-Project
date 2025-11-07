@@ -1,8 +1,8 @@
 ﻿#include "FPSDungeonGenerator.h"
+#include "FPSGameState.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Character.h"
-#include "EnemyBase.h"
 #include "DrawDebugHelpers.h"
 
 AFPSDungeonGenerator::AFPSDungeonGenerator()
@@ -22,6 +22,7 @@ void AFPSDungeonGenerator::UpdateMeshSizes()
 {
 	WallSize = FVector(400.f);
 	FloorSize = FVector(400.f);
+	HallWallSize = FVector(400.f);
 
 	if (WallClass)
 	{
@@ -49,7 +50,18 @@ void AFPSDungeonGenerator::UpdateMeshSizes()
 		}
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("WallSize = %s, FloorSize = %s"), *WallSize.ToString(), *FloorSize.ToString());
+	if (HallWallClass)
+	{
+		AActor* TempHallWall = GetWorld()->SpawnActor<AActor>(HallWallClass, FVector::ZeroVector, FRotator::ZeroRotator);
+		if (TempHallWall)
+		{
+			TArray<UStaticMeshComponent*> Components;
+			TempHallWall->GetComponents<UStaticMeshComponent>(Components);
+			if (Components.Num() > 0 && Components[0]->GetStaticMesh())
+				HallWallSize = Components[0]->GetStaticMesh()->GetBounds().BoxExtent * 2.f;
+			TempHallWall->Destroy();
+		}
+	}
 }
 
 void AFPSDungeonGenerator::GenerateDungeonBSP()
@@ -151,6 +163,88 @@ FBSPNode* AFPSDungeonGenerator::FindLeafWithRoom(FBSPNode* Node)
 	return nullptr;
 }
 
+void AFPSDungeonGenerator::SpawnCharacter()
+{
+	if (Rooms.Num() == 0) return;
+	ACharacter* PlayerChar = UGameplayStatics::GetPlayerCharacter(GetWorld(), 0);
+	if (PlayerChar)
+	{
+		FVector PlayerLoc = ToWorld(Rooms[0].Center()) + FVector(0, 0, 100.f);
+		PlayerChar->SetActorLocation(PlayerLoc);
+		PlayerChar->SetActorRotation(FRotator::ZeroRotator);
+
+		SpawnShop();
+	}
+}
+
+void AFPSDungeonGenerator::SpawnEnemyVolumes()
+{
+	if (!EnemySpawnVolumeClass) return;
+
+	AFPSGameState* GameState = GetWorld()->GetGameState<AFPSGameState>();
+	float LevelScale = GameState ? GameState->GetLevelScale() : 1.0f;
+
+	for (int32 i = 1; i < Rooms.Num(); i++)
+	{
+		FVector RoomCenter = ToWorld(Rooms[i].Center());
+		FVector SpawnLoc = RoomCenter + FVector(0, 0, 50.f);
+
+		AEnemySpawnVolume* NewVolume = GetWorld()->SpawnActor<AEnemySpawnVolume>(
+			EnemySpawnVolumeClass,
+			SpawnLoc,
+			FRotator::ZeroRotator
+		);
+
+		if (NewVolume)
+		{
+			NewVolume->SetLevelScale(LevelScale);
+		}
+	}
+}
+
+void AFPSDungeonGenerator::SpawnItemVolumes()
+{
+	if (!ItemSpawnVolumeClass) return;
+
+	AFPSGameState* GameState = GetWorld()->GetGameState<AFPSGameState>();
+	float LevelScale = GameState ? GameState->GetLevelScale() : 1.0f;
+
+	for (int32 i = 1; i < Rooms.Num(); i++)
+	{
+		FVector RoomCenter = ToWorld(Rooms[i].Center());
+		FVector SpawnLoc = RoomCenter + FVector(0, 0, 30.f);
+
+		AItemSpawnVolume* NewVolume = GetWorld()->SpawnActor<AItemSpawnVolume>(
+			ItemSpawnVolumeClass,
+			SpawnLoc,
+			FRotator::ZeroRotator
+		);
+
+		if (NewVolume)
+		{
+			NewVolume->SetLevelScale(LevelScale);
+		}
+	}
+}
+
+void AFPSDungeonGenerator::SpawnShop()
+{
+	if (!ShopClass || Rooms.Num() == 0)
+		return;
+
+	FIntPoint RoomCenter = Rooms[0].Center();
+	FVector RoomWorldLoc = ToWorld(RoomCenter);
+
+	FVector Offset(-300.f, 0.f, 0.f);
+	FVector ShopSpawnLoc = RoomWorldLoc + Offset + FVector(0.f, 0.f, 50.f);
+
+	GetWorld()->SpawnActor<AActor>(
+		ShopClass,
+		ShopSpawnLoc,
+		FRotator(0.f, 180.f, 0.f)
+	);
+}
+
 void AFPSDungeonGenerator::GenerateHallways(FBSPNode* Node)
 {
 	if (!Node || !Node->Left || !Node->Right)
@@ -232,47 +326,9 @@ void AFPSDungeonGenerator::SpawnAll()
 	GenerateWallsSeparated();
 	GenerateDoors();
 
-	if (Rooms.Num() == 0) return;
-	ACharacter* PlayerChar = UGameplayStatics::GetPlayerCharacter(GetWorld(), 0);
-	if (PlayerChar)
-	{
-		FVector PlayerLoc = ToWorld(Rooms[0].Center()) + FVector(0, 0, 100.f);
-		PlayerChar->SetActorLocation(PlayerLoc);
-		PlayerChar->SetActorRotation(FRotator::ZeroRotator);
-	}
-
-	TArray<AActor*> FoundEnemies;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AEnemyBase::StaticClass(), FoundEnemies);
-
-	if (FoundEnemies.Num() == 0)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("No enemies found in the map."));
-		return;
-	}
-
-	TArray<FVector> RoomCenters;
-	for (int32 i = 1; i < Rooms.Num(); i++)
-	{
-		RoomCenters.Add(ToWorld(Rooms[i].Center()));
-	}
-
-	for (AActor* Enemy : FoundEnemies)
-	{
-		if (RoomCenters.Num() == 0) break;
-
-		int32 Index = FMath::RandRange(0, RoomCenters.Num() - 1);
-		FVector TargetCenter = RoomCenters[Index];
-
-		FVector Offset(
-			FMath::RandRange(-200.f, 200.f),
-			FMath::RandRange(-200.f, 200.f),
-			100.f 
-		);
-
-		FVector TargetLoc = TargetCenter + Offset;
-		Enemy->SetActorLocation(TargetLoc);
-	}
-
+	SpawnCharacter();
+	SpawnEnemyVolumes();
+	SpawnItemVolumes();
 }
 
 void AFPSDungeonGenerator::BuildRoom(const FIntRectSimple& R)
@@ -317,11 +373,15 @@ void AFPSDungeonGenerator::GenerateWallsFromTiles(
 {
 	if (MainTiles.Num() == 0 || !WallType) return;
 
-	const float TileX = FloorSize.X;
-	const float TileY = FloorSize.Y;
+	const bool bIsHall = (WallType == HallWallClass);
+
+	const float TileX = bIsHall ? FMath::Min(FloorSize.X, (float)HallwayWidth) : FloorSize.X;
+	const float TileY = bIsHall ? FMath::Min(FloorSize.Y, (float)HallwayWidth) : FloorSize.Y;
+
+	const float WallLength = bIsHall ? HallWallSize.X : WallSize.X;
 	const float HalfX = TileX * 0.5f;
 	const float HalfY = TileY * 0.5f;
-	const float WallHalf = WallSize.Y * 0.5f;
+	const float WallHalf = WallLength * 0.5f;
 	const float Epsilon = 0.1f;
 
 	TSet<FIntPoint> All = MainTiles.Union(NeighborTiles);
@@ -329,12 +389,12 @@ void AFPSDungeonGenerator::GenerateWallsFromTiles(
 
 	for (const FIntPoint& Tile : MainTiles)
 	{
-		struct FDir { int X; int Y; FRotator Rot; };
+		struct FDir { int X; int Y; FRotator Rot; FVector Forward; };
 		TArray<FDir> Dirs = {
-			{ 1, 0, FRotator(0, 0, 0) },
-			{ -1, 0, FRotator(0, 180, 0) },
-			{ 0, 1, FRotator(0, 90, 0) },
-			{ 0, -1, FRotator(0, 270, 0) }
+			{ 1, 0, FRotator(0, 0, 0), FVector(1, 0, 0) },
+			{ -1, 0, FRotator(0, 180, 0), FVector(-1, 0, 0) },
+			{ 0, 1, FRotator(0, 90, 0), FVector(0, 1, 0) },
+			{ 0, -1, FRotator(0, 270, 0), FVector(0, -1, 0) }
 		};
 
 		for (auto Dir : Dirs)
@@ -356,12 +416,16 @@ void AFPSDungeonGenerator::GenerateWallsFromTiles(
 			if (!bHasNeighbor)
 			{
 				FVector Offset(Dir.X * (HalfX + WallHalf), Dir.Y * (HalfY + WallHalf), 0.f);
-				FVector WallLocation = ToWorld(Tile) + Offset;
+				FVector WallCenter = ToWorld(Tile) + Offset;
 
-				if (!PlacedWalls.Contains(WallLocation))
+				float TileLength = (FMath::Abs(Dir.X) > 0) ? TileX : TileY;
+				float ScaleRatio = TileLength / WallLength;
+
+				AActor* WallActor = GetWorld()->SpawnActor<AActor>(WallType, WallCenter, Dir.Rot);
+				if (WallActor)
 				{
-					GetWorld()->SpawnActor<AActor>(WallType, WallLocation, Dir.Rot);
-					PlacedWalls.Add(WallLocation);
+					WallActor->SetActorScale3D(FVector(ScaleRatio, 1.0f, 1.0f));
+					PlacedWalls.Add(WallCenter);
 				}
 			}
 		}
@@ -430,7 +494,7 @@ void AFPSDungeonGenerator::GenerateDoors()
 		if (FMath::Abs(Dir.X) > FMath::Abs(Dir.Y))
 			DoorRot = (Dir.X > 0) ? FRotator(0, 90, 0) : FRotator(0, 270, 0);
 		else
-			DoorRot = (Dir.Y > 0) ? FRotator(0, 0, 0) : FRotator(0, 180, 0);
+			DoorRot = (Dir.Y > 0) ? FRotator(0, 0, 0) : FRotator(0, 180, 0); 
 
 		FVector DoorLoc = ToWorld(FIntPoint(Avg.X, Avg.Y)) + FVector(Dir.X * WallHalf, Dir.Y * WallHalf, ZOffset);
 
