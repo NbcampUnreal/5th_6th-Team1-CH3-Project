@@ -583,9 +583,6 @@ void APlayerCharacter::Interact()
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
 
-	//Debug
-	DrawDebugLine(GetWorld(), Start, End, FColor::Red, false, 1.0f, 0, 1.0f);
-
 	if (bHit && Hit.GetActor())
 	{
 		ItemToAdd = Hit.GetActor();

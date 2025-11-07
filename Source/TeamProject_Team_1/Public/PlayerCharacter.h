@@ -208,6 +208,8 @@ public:
 
 	virtual void EquipWeapon() override;
 
+	void Die() override;
+
 protected:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "State")
 	bool IsAiming = false;
@@ -246,7 +248,6 @@ protected:
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon) override;
 
-	void Die() override;
 
 	void OnSlowMotionEnd();
 
