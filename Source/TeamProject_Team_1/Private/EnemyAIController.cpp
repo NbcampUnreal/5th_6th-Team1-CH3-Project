@@ -76,13 +76,13 @@ void AEnemyAIController::OnPossess(APawn* InPawn)
 	}
 	APawn* NewPawn = InPawn;
 	AIChar = Cast<AEnemyBase>(NewPawn);
-
-	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 }
 
 void AEnemyAIController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 }
 
 void AEnemyAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)

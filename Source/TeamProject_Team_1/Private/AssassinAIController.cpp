@@ -44,13 +44,6 @@ void AAssassinAIController::BeginPlay()
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 }
 
-void AAssassinAIController::BeginPlay()
-{
-	Super::BeginPlay();
-
-	
-}
-
 bool AAssassinAIController::IsVisibleToPlayer()
 {
 	APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0);
