@@ -194,7 +194,7 @@ float AEnemyBase::GetDamageMultiplier(const FName& BoneName) const
 
 void AEnemyBase::AlertNearbyEnemies(AActor* InstigatorActor)
 {
-	DrawDebugSphere(GetWorld(), GetActorLocation(), AlertRadius, 16, FColor::Red, false, 2.f);
+	//DrawDebugSphere(GetWorld(), GetActorLocation(), AlertRadius, 16, FColor::Red, false, 2.f);
 	UWorld* World = GetWorld();
 	if (!World) return;
 
