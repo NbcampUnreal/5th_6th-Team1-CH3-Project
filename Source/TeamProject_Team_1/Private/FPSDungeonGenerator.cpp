@@ -13,6 +13,17 @@ AFPSDungeonGenerator::AFPSDungeonGenerator()
 void AFPSDungeonGenerator::BeginPlay()
 {
 	Super::BeginPlay();
+
+	AFPSGameState* GameState = GetWorld()->GetGameState<AFPSGameState>();
+	float LevelScale = GameState ? GameState->GetLevelScale() : 1.0f;
+
+	MapWidth *= LevelScale;
+	MapHeight *= LevelScale;
+	TargetRoomCount = FMath::Clamp(FMath::RoundToInt(TargetRoomCount * LevelScale), 8, 30);
+
+	MinRoomSize = FMath::RoundToInt(MinRoomSize * (0.8f + LevelScale * 0.4f));
+	MaxRoomSize = FMath::RoundToInt(MaxRoomSize * (0.8f + LevelScale * 0.8f));
+
 	UpdateMeshSizes();
 	GenerateDungeonBSP();
 	SpawnAll();
@@ -186,18 +197,30 @@ void AFPSDungeonGenerator::SpawnEnemyVolumes()
 
 	for (int32 i = 1; i < Rooms.Num(); i++)
 	{
-		FVector RoomCenter = ToWorld(Rooms[i].Center());
-		FVector SpawnLoc = RoomCenter + FVector(0, 0, 50.f);
+		const FIntRectSimple& Room = Rooms[i];
+
+		FVector RoomMin = ToWorld(FIntPoint(Room.MinX, Room.MinY));
+		FVector RoomMax = ToWorld(FIntPoint(Room.MaxX, Room.MaxY));
+
+		FVector RoomCenter = (RoomMin + RoomMax) * 0.5f;
+		FVector RoomExtent = (RoomMax - RoomMin) * 0.5f;
 
 		AEnemySpawnVolume* NewVolume = GetWorld()->SpawnActor<AEnemySpawnVolume>(
 			EnemySpawnVolumeClass,
-			SpawnLoc,
+			RoomCenter + FVector(0, 0, 50.f),
 			FRotator::ZeroRotator
 		);
 
-		if (NewVolume)
+		if (NewVolume && NewVolume->GetSpawningBox())
 		{
 			NewVolume->SetLevelScale(LevelScale);
+
+			UBoxComponent* Box = NewVolume->GetSpawningBox();
+			Box->SetBoxExtent(FVector(RoomExtent.X, RoomExtent.Y, 100.f));
+			Box->SetWorldLocation(RoomCenter + FVector(0, 0, 50.f));
+			Box->UpdateBounds();
+
+			NewVolume->SpawnEnemiesFromTable();
 		}
 	}
 }
@@ -211,21 +234,34 @@ void AFPSDungeonGenerator::SpawnItemVolumes()
 
 	for (int32 i = 1; i < Rooms.Num(); i++)
 	{
-		FVector RoomCenter = ToWorld(Rooms[i].Center());
-		FVector SpawnLoc = RoomCenter + FVector(0, 0, 30.f);
+		const FIntRectSimple& Room = Rooms[i];
+
+		FVector RoomMin = ToWorld(FIntPoint(Room.MinX, Room.MinY));
+		FVector RoomMax = ToWorld(FIntPoint(Room.MaxX, Room.MaxY));
+
+		FVector RoomCenter = (RoomMin + RoomMax) * 0.5f;
+		FVector RoomExtent = (RoomMax - RoomMin) * 0.5f;
 
 		AItemSpawnVolume* NewVolume = GetWorld()->SpawnActor<AItemSpawnVolume>(
 			ItemSpawnVolumeClass,
-			SpawnLoc,
+			RoomCenter + FVector(0, 0, 40.f),
 			FRotator::ZeroRotator
 		);
 
-		if (NewVolume)
+		if (NewVolume && NewVolume->GetSpawningBox())
 		{
 			NewVolume->SetLevelScale(LevelScale);
+
+			UBoxComponent* Box = NewVolume->GetSpawningBox();
+			Box->SetBoxExtent(FVector(RoomExtent.X, RoomExtent.Y, 50.f));
+			Box->SetWorldLocation(RoomCenter + FVector(0, 0, 40.f));
+			Box->UpdateBounds();
+
+			NewVolume->SpawnItemsFromTable();
 		}
 	}
 }
+
 
 void AFPSDungeonGenerator::SpawnShop()
 {
@@ -235,7 +271,7 @@ void AFPSDungeonGenerator::SpawnShop()
 	FIntPoint RoomCenter = Rooms[0].Center();
 	FVector RoomWorldLoc = ToWorld(RoomCenter);
 
-	FVector Offset(-300.f, 0.f, 0.f);
+	FVector Offset(-300.f, 0.f, -30.f);
 	FVector ShopSpawnLoc = RoomWorldLoc + Offset + FVector(0.f, 0.f, 50.f);
 
 	GetWorld()->SpawnActor<AActor>(

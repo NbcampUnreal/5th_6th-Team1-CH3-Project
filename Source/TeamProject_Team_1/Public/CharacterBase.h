@@ -30,7 +30,6 @@ public:
 
 	virtual void Tick(float DeltaTime) override;
 
-	UFUNCTION()
 	virtual void Die();
 
 	virtual void AttachmentWeaponMeshes(AWeaponbase* Weapon);

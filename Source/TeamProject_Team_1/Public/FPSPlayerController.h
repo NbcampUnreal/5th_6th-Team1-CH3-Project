@@ -31,7 +31,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI")
 	TSubclassOf<UGameOverWidget> GameOverUIClass;
 
+	UFUNCTION(BlueprintCallable)
 	void ShowGameOverUI();
+
 	void ShowGameCompleteUI();
 	void ShowLevelCompleteUI();
 

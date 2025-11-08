@@ -14,8 +14,6 @@ AEnemySoldier::AEnemySoldier()
 
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-
-
 }
 
 void AEnemySoldier::BeginPlay()
@@ -23,7 +21,10 @@ void AEnemySoldier::BeginPlay()
 	Super::BeginPlay();
 	AWeapon* WeaponGun = Cast<AWeapon>(CurrentWeapon);
 	CurrentWeapon->Damage = CurrentWeapon->Damage / DamageDecrease;
-	WeaponGun->RateOfFire = WeaponGun->RateOfFire/FirRateDecrease;
-	WeaponGun->TimeBetweensShots = 60.f / WeaponGun->RateOfFire;
+	if (WeaponGun) 
+	{
+		WeaponGun->RateOfFire = WeaponGun->RateOfFire / FirRateDecrease;
+		WeaponGun->TimeBetweensShots = 60.f / WeaponGun->RateOfFire;
+	}
 }
 
