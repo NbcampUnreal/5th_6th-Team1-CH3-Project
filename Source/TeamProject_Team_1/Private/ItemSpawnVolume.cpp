@@ -1,6 +1,9 @@
 #include "ItemSpawnVolume.h"
-#include "Engine/StaticMeshActor.h"
+#include "Engine/DataTable.h"
+#include "ItemSpawnData.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "FPSItemBase.h"
+#include "FPSGameState.h"
 
 AItemSpawnVolume::AItemSpawnVolume()
 {
@@ -11,43 +14,63 @@ void AItemSpawnVolume::BeginPlay()
 {
     Super::BeginPlay();
 
-    if (ItemDataTable)
+    if (AFPSGameState* GameState = GetWorld()->GetGameState<AFPSGameState>())
     {
-        SpawnItemsFromTable();
+        LevelScale = GameState->GetLevelScale();
     }
 }
 
 void AItemSpawnVolume::SpawnItemsFromTable()
 {
     static const FString Context(TEXT("Item Spawn Context"));
-    TArray<FFPSItemData*> Rows;
-    ItemDataTable->GetAllRows(Context, Rows);
+    TArray<FItemSpawnData*> Rows;
+    ItemSpawnDataTable->GetAllRows(Context, Rows);
 
     if (Rows.Num() == 0) return;
 
-    int32 SpawnCount = FMath::Clamp(FMath::RoundToInt(BaseSpawnCount * LevelScale), 1, 10);
+    int32 BaseCount = FMath::RandRange(2, 4);
+    int32 SpawnCount = FMath::Clamp(FMath::RoundToInt(BaseCount * LevelScale), 2, 10);
+
+    float TotalWeight = 0.f;
+    for (const FItemSpawnData* Row : Rows)
+    {
+        if (Row) TotalWeight += Row->SpawnChance;
+    }
 
     for (int32 i = 0; i < SpawnCount; ++i)
     {
-        FFPSItemData* Row = Rows[FMath::RandRange(0, Rows.Num() - 1)];
-        if (!Row || !Row->ItemMesh) continue;
+        float RandomValue = FMath::FRandRange(0.f, TotalWeight);
+        float Cumulative = 0.f;
+        FItemSpawnData* SelectedRow = nullptr;
 
-        if (FMath::FRand() > SpawnChance)
-            continue;
-
-        FVector SpawnPos = GetRandomPointInVolume();
-        FRotator SpawnRot = UKismetMathLibrary::RandomRotator(true);
-
-        AStaticMeshActor* NewItem = GetWorld()->SpawnActor<AStaticMeshActor>(
-            SpawnPos,
-            SpawnRot
-        );
-
-        if (NewItem)
+        for (FItemSpawnData* Row : Rows)
         {
-            NewItem->GetStaticMeshComponent()->SetStaticMesh(Row->ItemMesh);
-            NewItem->SetActorScale3D(FVector(0.8f));
-            NewItem->SetActorLabel(Row->ItemID.ToString());
+            if (!Row) continue;
+
+            Cumulative += Row->SpawnChance;
+            if (RandomValue <= Cumulative)
+            {
+                SelectedRow = Row;
+                break;
+            }
+        }
+
+        if (SelectedRow && SelectedRow->ItemClass)
+        {
+            FVector SpawnPos = GetRandomPointInVolume();
+            FRotator SpawnRot = UKismetMathLibrary::RandomRotator(true);
+
+            //SpawnPos.Z = GetActorLocation().Z + 50.f;
+
+            FActorSpawnParameters Params;
+            Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+            GetWorld()->SpawnActor<AFPSItemBase>(
+                SelectedRow->ItemClass,
+                SpawnPos,
+                SpawnRot,
+                Params
+            );
         }
     }
 }

@@ -15,6 +15,7 @@ public:
     AEnemySpawnVolume();
 
     void SetLevelScale(float InScale) { LevelScale = InScale; }
+    void SpawnEnemiesFromTable();
 protected:
     virtual void BeginPlay() override;
 
@@ -26,6 +27,4 @@ protected:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawn|Balance")
     float LevelScale = 1.0f;
-
-    void SpawnEnemiesFromTable();
 };

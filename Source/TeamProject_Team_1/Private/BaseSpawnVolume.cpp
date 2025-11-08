@@ -17,36 +17,20 @@ ABaseSpawnVolume::ABaseSpawnVolume()
 void ABaseSpawnVolume::BeginPlay()
 {
     Super::BeginPlay();
-
-    if (DefaultSpawnClass)
-    {
-        for (int32 i = 0; i < MaxSpawnCount; ++i)
-        {
-            SpawnObject(DefaultSpawnClass);
-            CurrentSpawned++;
-        }
-    }
 }
 
 FVector ABaseSpawnVolume::GetRandomPointInVolume() const
 {
-    FVector BoxExtent = SpawningBox->GetScaledBoxExtent();
-    FVector BoxOrigin = SpawningBox->GetComponentLocation();
+    if (!SpawningBox) return GetActorLocation();
 
-    return BoxOrigin + FVector(
-        FMath::FRandRange(-BoxExtent.X, BoxExtent.X),
-        FMath::FRandRange(-BoxExtent.Y, BoxExtent.Y),
-        FMath::FRandRange(-BoxExtent.Z, BoxExtent.Z)
-    );
-}
+    FBoxSphereBounds Bounds = SpawningBox->Bounds;
 
-void ABaseSpawnVolume::SpawnObject(TSubclassOf<AActor> Class)
-{
-    if (!Class) return;
+    const FVector Min = Bounds.Origin - Bounds.BoxExtent;
+    const FVector Max = Bounds.Origin + Bounds.BoxExtent;
 
-    GetWorld()->SpawnActor<AActor>(
-        Class,
-        GetRandomPointInVolume(),
-        FRotator::ZeroRotator
+    return FVector(
+        FMath::FRandRange(Min.X, Max.X),
+        FMath::FRandRange(Min.Y, Max.Y),
+        FMath::FRandRange(Min.Z, Max.Z)
     );
 }
