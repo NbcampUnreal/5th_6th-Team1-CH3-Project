@@ -109,6 +109,7 @@ void UGameOverWidget::OnRestartClicked()
 		{
 			GI->CurrentLevelIndex = 0;
 			GI->TotalMoney = 0;
+			GI->SavedHP = 100.f;
 			GI->ResetInventory();
 		}
 
