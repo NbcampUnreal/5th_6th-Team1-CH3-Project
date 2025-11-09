@@ -58,7 +58,7 @@ void AItemSpawnVolume::SpawnItemsFromTable()
         if (SelectedRow && SelectedRow->ItemClass)
         {
             FVector SpawnPos = GetRandomPointInVolume();
-            FRotator SpawnRot = UKismetMathLibrary::RandomRotator(true);
+            FRotator SpawnRot = FRotator(0.f, FMath::RandRange(0.f, 360.f), 0.f);
 
             //SpawnPos.Z = GetActorLocation().Z + 50.f;
 

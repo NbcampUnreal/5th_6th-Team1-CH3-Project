@@ -42,20 +42,9 @@ UBlackboardComponent* AEnemyWallAIController::GetBlackboardComp() const
 
 void AEnemyWallAIController::BeginPlay()
 {
-	Super::BeginPlay();
+	Super::BeginPlay();	
 
-	if (AIPerception)
-	{
-		AIPerception->OnTargetPerceptionUpdated.AddDynamic(
-			this,
-			&AEnemyWallAIController::OnPerceptionUpdated
-		);
-	}
-
-	if (BlackboardComp)
-	{
-		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
-	}
+	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 }
 
 void AEnemyWallAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
@@ -73,6 +62,24 @@ void AEnemyWallAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stim
 		AIChar->GetCharacterMovement()->MaxWalkSpeed = AIChar->WalkSpeed;
 	}
 	else
+	{
+		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
+	}
+}
+
+void AEnemyWallAIController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+
+	if (AIPerception)
+	{
+		AIPerception->OnTargetPerceptionUpdated.AddDynamic(
+			this,
+			&AEnemyWallAIController::OnPerceptionUpdated
+		);
+	}
+
+	if (BlackboardComp)
 	{
 		BlackboardComp->SetValueAsBool(TEXT("CanSeeTarget"), false);
 	}

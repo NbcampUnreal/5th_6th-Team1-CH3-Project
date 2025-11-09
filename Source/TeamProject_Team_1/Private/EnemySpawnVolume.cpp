@@ -37,7 +37,7 @@ void AEnemySpawnVolume::SpawnEnemiesFromTable()
         for (int32 i = 0; i < SpawnCount; ++i)
         {
             FVector SpawnPos = GetRandomPointInVolume();
-            FRotator SpawnRot = UKismetMathLibrary::RandomRotator(true);
+            FRotator SpawnRot = FRotator(0.f, FMath::RandRange(0.f, 360.f), 0.f);
 
             AEnemyBase* SpawnedEnemy = GetWorld()->SpawnActor<AEnemyBase>(
                 Row->EnemyClass,

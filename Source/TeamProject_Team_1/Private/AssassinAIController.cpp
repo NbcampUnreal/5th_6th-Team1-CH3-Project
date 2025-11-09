@@ -25,8 +25,6 @@ void AAssassinAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
-
 	if (BlackboardComp)
 	{
 		BlackboardComp->SetValueAsObject(TEXT("TargetActor"), PlayerPawn);
@@ -35,13 +33,15 @@ void AAssassinAIController::OnPossess(APawn* InPawn)
 
 		StartBehaviorTree();
 	}
+
+	AIChar = Cast<AEnemyBase>(InPawn);
 }
 
 void AAssassinAIController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	
+	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 }
 
 bool AAssassinAIController::IsVisibleToPlayer()

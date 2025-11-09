@@ -48,5 +48,6 @@ protected:
 	void OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
 	
 public:
+	virtual void OnPossess(APawn* InPawn) override;
 
 };
