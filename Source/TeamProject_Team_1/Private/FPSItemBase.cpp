@@ -71,7 +71,10 @@ void AFPSItemBase::OnOuterSphereOverlapBegin(UPrimitiveComponent* OverlappedComp
 {
     if (OtherActor && OtherActor != this)
     {
-        OuterIcon->SetHiddenInGame(false);
+        if (OtherActor->ActorHasTag(TEXT("Player")))
+        {
+            OuterIcon->SetHiddenInGame(false);
+        }
     }
 }
 
@@ -79,7 +82,10 @@ void AFPSItemBase::OnOuterSphereOverlapEnd(UPrimitiveComponent* OverlappedComp, 
 {
     if (OtherActor && OtherActor != this)
     {
-        OuterIcon->SetHiddenInGame(true);
+        if (OtherActor->ActorHasTag(TEXT("Player")))
+        {
+            OuterIcon->SetHiddenInGame(true);
+        }
     }
 }
 
@@ -87,13 +93,16 @@ void AFPSItemBase::OnInnerSphereOverlapBegin(UPrimitiveComponent* OverlappedComp
 {
     if (OtherActor && OtherActor != this)
     {
-        bPlayerInRange = true;
+        if (OtherActor->ActorHasTag(TEXT("Player")))
+        {
+            bPlayerInRange = true;
         
-        OuterIcon->SetHiddenInGame(true);
-        OuterIcon->SetVisibility(false);
+            OuterIcon->SetHiddenInGame(true);
+            OuterIcon->SetVisibility(false);
 
-        InnerIcon->SetHiddenInGame(false);
-        InnerIcon->SetVisibility(true);
+            InnerIcon->SetHiddenInGame(false);
+            InnerIcon->SetVisibility(true);
+        }
     }
 }
 
@@ -101,17 +110,20 @@ void AFPSItemBase::OnInnerSphereOverlapEnd(UPrimitiveComponent* OverlappedComp, 
 {
     if (OtherActor && OtherActor != this)
     {
-        bPlayerInRange = false;
-        
-        // InnerSphere에서 나왔지만 OuterSphere에는 여전히 있는지 확인
-        if (OuterSphere->IsOverlappingActor(OtherActor))
+        if (OtherActor->ActorHasTag(TEXT("Player")))
         {
-            OuterIcon->SetHiddenInGame(false);
-            OuterIcon->SetVisibility(true);
-        }
+            bPlayerInRange = false;
+        
+            // InnerSphere에서 나왔지만 OuterSphere에는 여전히 있는지 확인
+            if (OuterSphere->IsOverlappingActor(OtherActor))
+            {
+                OuterIcon->SetHiddenInGame(false);
+                OuterIcon->SetVisibility(true);
+            }
 
-        InnerIcon->SetHiddenInGame(true);
-        InnerIcon->SetVisibility(false);
+            InnerIcon->SetHiddenInGame(true);
+            InnerIcon->SetVisibility(false);
+        }
     }
 }
 
