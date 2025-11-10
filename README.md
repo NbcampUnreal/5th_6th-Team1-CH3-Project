@@ -21,24 +21,25 @@ Scrap Escape
 - **Git LFS**를 통한 대용량 에셋 효율적 관리
 
 # 프로젝트 구조
+
 ```less
 TextRPGGAme
 ┗ src
   ├─ TeamProject_Team_1.sln
-  │                          
+  │
   ├─ GameMode
   │    ├─ FPSGameModeBase.h
   │    ├─ FPSGameStateBase.h
   │    ├─ FPSGameInstance.h
   │    └─ FPSPlayerController.h
-  │      
+  │
   ├─ Inventory
   │    ├─ InventoryComponent.h
   │    ├─ InventoryWidget.h
   │    ├─ InventoryComponent.h
   │    ├─ InventoryGridWidget.h
   │    └─ ItemWidget.h
-  │      
+  │
   ├─ Item
   │    ├─ FPSItemBase.h
   │    │   ├─ IB_Healing.h
@@ -63,20 +64,28 @@ TextRPGGAme
   │            ├─ EnemySoldier.h
   │            ├─ EnemyWall.h
   │            └─ EnemyZombie.h
+  │
   ├─ Weapon
   │    └─ WeaponBase.h
   │        ├─ Weapon.h
   │        └─ MeleeWeapon.h
-  └─ Map
-       ├─ FPSDungeonGenerator.h
-       ├─ HallwayActor.h
-       ├─ FloorActor.h
-       ├─ RoomActor.h
-       ├─ EnemySpawnVolume.h
-       └─ ItemSpawnVolume.h
-  
+  │
+  ├─ Map
+  │    ├─ FPSDungeonGenerator.h
+  │    ├─ HallwayActor.h
+  │    ├─ FloorActor.h
+  │    ├─ RoomActor.h
+  │    ├─ EnemySpawnVolume.h
+  │    └─ ItemSpawnVolume.h
+  │
+  └─ AIController
+       ├─ EnemyAIController.h
+       └─ EnemyAssassinAIController.h
+               └─EnemyWallAIController.h
 ```
+
 # 추가 구현
+
 - 그리드 형태의 인벤토리 구현
 - 여러가지 몬스터 추가
 - 레벨별 랜덤한 구조의 맵 생성
