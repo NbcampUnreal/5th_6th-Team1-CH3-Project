@@ -1,4 +1,4 @@
-# TextRPGGame
+# Scrap Escape
 
 **프로젝트 제작 기간** : 2025.10.20 ~ 2025.11.10
 
@@ -27,10 +27,10 @@ TextRPGGAme
   ├─ TeamProject_Team_1.sln
   │                          
   ├─ GameMode
-  │    ├─ FPSGameModeBase.cpp
-  │    ├─ FPSGameStateBase.cpp
-  │    ├─ FPSGameInstance.cpp
-  │    └─ FPSPlayerController.cpp
+  │    ├─ FPSGameModeBase.h
+  │    ├─ FPSGameStateBase.h
+  │    ├─ FPSGameInstance.h
+  │    └─ FPSPlayerController.h
   │      
   ├─ Inventory
   │    ├─ InventoryComponent.h
