@@ -1,4 +1,4 @@
-#include "BaseSpawnVolume.h"
+﻿#include "BaseSpawnVolume.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -12,6 +12,9 @@ ABaseSpawnVolume::ABaseSpawnVolume()
 
     SpawningBox = CreateDefaultSubobject<UBoxComponent>(TEXT("SpawnBox"));
     SpawningBox->SetupAttachment(Scene);
+
+    SpawningBox->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Ignore);
+    SpawningBox->SetCollisionResponseToChannel(ECC_GameTraceChannel2, ECR_Ignore);
 }
 
 void ABaseSpawnVolume::BeginPlay()
