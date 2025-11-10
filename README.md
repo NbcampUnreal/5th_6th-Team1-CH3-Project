@@ -67,7 +67,7 @@ TextRPGGAme
   │    └─ WeaponBase.h
   │        ├─ Weapon.h
   │        └─ MeleeWeapon.h
-  ├─ Map
+  └─ Map
        ├─ FPSDungeonGenerator.h
        ├─ HallwayActor.h
        ├─ FloorActor.h
