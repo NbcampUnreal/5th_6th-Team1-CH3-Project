@@ -1,25 +1,31 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "BaseSpawnVolume.h"
+#include "Engine/DataTable.h"
+#include "ItemSpawnData.h"
 #include "ItemSpawnVolume.generated.h"
 
-/**
- * 
- */
 UCLASS()
-class TEST1_API AItemSpawnVolume : public ABaseSpawnVolume
+class TEAMPROJECT_TEAM_1_API AItemSpawnVolume : public ABaseSpawnVolume
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
-	AItemSpawnVolume();
+    AItemSpawnVolume();
 
+    void SetLevelScale(float InScale) { LevelScale = InScale; }
+    void SpawnItemsFromTable();
 protected:
-	virtual void BeginPlay() override;
+    virtual void BeginPlay() override;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
-	TSubclassOf<AActor> ItemClass;
+    UPROPERTY(EditAnywhere, Category = "Spawn")
+    UDataTable* ItemSpawnDataTable;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawn")
+    int32 BaseSpawnCount = 3;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawn")
+    float LevelScale = 1.0f;
+
 };

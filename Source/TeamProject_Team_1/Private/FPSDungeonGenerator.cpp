@@ -1,64 +1,9 @@
 ﻿#include "FPSDungeonGenerator.h"
+#include "FPSGameState.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/Character.h"
 #include "DrawDebugHelpers.h"
-
-struct FBSPLeaf
-{
-	FIntRectSimple Rect;
-	TUniquePtr<FBSPLeaf> L, R;
-	FIntRectSimple Room;
-
-	FBSPLeaf(const FIntRectSimple& In) : Rect(In) {}
-	bool IsLeaf() const { return !L && !R; }
-
-	bool Split(int32 MinLeaf)
-	{
-		if (!IsLeaf()) return false;
-		const bool bH = FMath::RandBool();
-		if (bH)
-		{
-			const int32 Min = Rect.MinY + MinLeaf;
-			const int32 Max = Rect.MaxY - MinLeaf;
-			if (Max <= Min) return false;
-			const int32 Cut = FMath::RandRange(Min, Max);
-			L = MakeUnique<FBSPLeaf>(FIntRectSimple(Rect.MinX, Rect.MinY, Rect.MaxX, Cut));
-			R = MakeUnique<FBSPLeaf>(FIntRectSimple(Rect.MinX, Cut, Rect.MaxX, Rect.MaxY));
-		}
-		else
-		{
-			const int32 Min = Rect.MinX + MinLeaf;
-			const int32 Max = Rect.MaxX - MinLeaf;
-			if (Max <= Min) return false;
-			const int32 Cut = FMath::RandRange(Min, Max);
-			L = MakeUnique<FBSPLeaf>(FIntRectSimple(Rect.MinX, Rect.MinY, Cut, Rect.MaxY));
-			R = MakeUnique<FBSPLeaf>(FIntRectSimple(Cut, Rect.MinY, Rect.MaxX, Rect.MaxY));
-		}
-		return true;
-	}
-
-	void CreateRooms(TArray<FIntRectSimple>& OutRooms, int32 RoomPadding)
-	{
-		if (!IsLeaf()) { if (L) L->CreateRooms(OutRooms, RoomPadding); if (R) R->CreateRooms(OutRooms, RoomPadding); return; }
-
-		const int32 W = Rect.Width(), H = Rect.Height();
-		const int32 MaxW = FMath::Max(1, W - RoomPadding * 2);
-		const int32 MaxH = FMath::Max(1, H - RoomPadding * 2);
-		const int32 RW = FMath::RandRange(FMath::Max(600, MaxW * 2 / 3), MaxW);
-		const int32 RH = FMath::RandRange(FMath::Max(600, MaxH * 2 / 3), MaxH);
-		const int32 RX = FMath::RandRange(Rect.MinX + RoomPadding, Rect.MaxX - RoomPadding - RW);
-		const int32 RY = FMath::RandRange(Rect.MinY + RoomPadding, Rect.MaxY - RoomPadding - RH);
-
-		Room = FIntRectSimple(RX, RY, RX + RW, RY + RH);
-		OutRooms.Add(Room);
-	}
-
-	static void Gather(const FBSPLeaf* N, TArray<const FBSPLeaf*>& Out)
-	{
-		if (!N) return;
-		if (N->IsLeaf()) { Out.Add(N); return; }
-		Gather(N->L.Get(), Out);
-		Gather(N->R.Get(), Out);
-	}
-};
 
 AFPSDungeonGenerator::AFPSDungeonGenerator()
 {
@@ -68,242 +13,532 @@ AFPSDungeonGenerator::AFPSDungeonGenerator()
 void AFPSDungeonGenerator::BeginPlay()
 {
 	Super::BeginPlay();
+
+	AFPSGameState* GameState = GetWorld()->GetGameState<AFPSGameState>();
+	float LevelScale = GameState ? GameState->GetLevelScale() : 1.0f;
+
+	MapWidth *= LevelScale;
+	MapHeight *= LevelScale;
+	TargetRoomCount = FMath::Clamp(FMath::RoundToInt(TargetRoomCount * LevelScale), 8, 30);
+
+	MinRoomSize = FMath::RoundToInt(MinRoomSize * (0.8f + LevelScale * 0.4f));
+	MaxRoomSize = FMath::RoundToInt(MaxRoomSize * (0.8f + LevelScale * 0.8f));
+
+	UpdateMeshSizes();
 	GenerateDungeonBSP();
-	GenerateHallwaysBetweenRooms();
 	SpawnAll();
 }
 
+void AFPSDungeonGenerator::UpdateMeshSizes()
+{
+	WallSize = FVector(400.f);
+	FloorSize = FVector(400.f);
+	HallWallSize = FVector(400.f);
+
+	if (WallClass)
+	{
+		AActor* TempWall = GetWorld()->SpawnActor<AActor>(WallClass, FVector::ZeroVector, FRotator::ZeroRotator);
+		if (TempWall)
+		{
+			TArray<UStaticMeshComponent*> Components;
+			TempWall->GetComponents<UStaticMeshComponent>(Components);
+			if (Components.Num() > 0 && Components[0]->GetStaticMesh())
+				WallSize = Components[0]->GetStaticMesh()->GetBounds().BoxExtent * 2.f;
+			TempWall->Destroy();
+		}
+	}
+
+	if (FloorClass)
+	{
+		AActor* TempFloor = GetWorld()->SpawnActor<AActor>(FloorClass, FVector::ZeroVector, FRotator::ZeroRotator);
+		if (TempFloor)
+		{
+			TArray<UStaticMeshComponent*> Components;
+			TempFloor->GetComponents<UStaticMeshComponent>(Components);
+			if (Components.Num() > 0 && Components[0]->GetStaticMesh())
+				FloorSize = Components[0]->GetStaticMesh()->GetBounds().BoxExtent * 2.f;
+			TempFloor->Destroy();
+		}
+	}
+
+	if (HallWallClass)
+	{
+		AActor* TempHallWall = GetWorld()->SpawnActor<AActor>(HallWallClass, FVector::ZeroVector, FRotator::ZeroRotator);
+		if (TempHallWall)
+		{
+			TArray<UStaticMeshComponent*> Components;
+			TempHallWall->GetComponents<UStaticMeshComponent>(Components);
+			if (Components.Num() > 0 && Components[0]->GetStaticMesh())
+				HallWallSize = Components[0]->GetStaticMesh()->GetBounds().BoxExtent * 2.f;
+			TempHallWall->Destroy();
+		}
+	}
+}
 
 void AFPSDungeonGenerator::GenerateDungeonBSP()
 {
 	Rooms.Reset();
 	HallwayRects.Reset();
 
-	const int32 HW = MapWidth / 2, HH = MapHeight / 2;
-	TUniquePtr<FBSPLeaf> Root = MakeUnique<FBSPLeaf>(FIntRectSimple(-HW, -HH, +HW, +HH));
+	int32 HalfW = MapWidth / 2;
+	int32 HalfH = MapHeight / 2;
+	TUniquePtr<FBSPNode> Root = MakeUnique<FBSPNode>(FIntRectSimple(-HalfW, -HalfH, +HalfW, +HalfH));
+	TArray<FBSPNode*> NodeList;
+	NodeList.Add(Root.Get());
 
-	TArray<FBSPLeaf*> leaves; leaves.Add(Root.Get());
-	bool split = true; int guard = 0;
-	while (split && guard++ < 256)
+	while (NodeList.Num() < TargetRoomCount)
 	{
-		split = false;
-		auto snap = leaves;
-		for (FBSPLeaf* lf : snap)
+		bool bSplitHappened = false;
+
+		for (FBSPNode* Candidate : NodeList)
 		{
-			if (!lf->IsLeaf()) continue;
-			const int32 W = lf->Rect.Width(), H = lf->Rect.Height();
-			const bool can = (W >= MinLeafSize * 2) || (H >= MinLeafSize * 2) || (W >= MinLeafSize * 3 / 2 && H >= MinLeafSize * 3 / 2);
-			if (!can) continue;
-			if (lf->Split(MinLeafSize))
+			if (Candidate->IsLeaf() &&
+				(Candidate->Rect.Width() > MinLeafSize * 2 || Candidate->Rect.Height() > MinLeafSize * 2))
 			{
-				leaves.Remove(lf);
-				leaves.Add(lf->L.Get()); leaves.Add(lf->R.Get());
-				split = true;
+				if (SplitNode(Candidate))
+				{
+					NodeList.Add(Candidate->Left.Get());
+					NodeList.Add(Candidate->Right.Get());
+					bSplitHappened = true;
+					break;
+				}
 			}
 		}
+
+		if (!bSplitHappened)
+			break;
 	}
 
-	Root->CreateRooms(Rooms, RoomPadding);
+	CreateRooms(Root.Get());
+	GenerateHallways(Root.Get());
 }
 
-void AFPSDungeonGenerator::GenerateHallwaysBetweenRooms()
+bool AFPSDungeonGenerator::SplitNode(FBSPNode* Node)
 {
+	if (!Node) return false;
 
-	if (Rooms.Num() <= 1) return;
+	bool bSplitH = FMath::RandBool();
+	Node->bHorizontalSplit = bSplitH;
+	const int32 Gap = SplitGap;
 
-	TArray<int32> attached; attached.Add(0);
-	TArray<int32> pool; for (int32 i = 1; i < Rooms.Num(); ++i) pool.Add(i);
-
-	auto Dist2 = [&](int32 A, int32 B)
-		{
-			const FVector2D a(Rooms[A].Center()); const FVector2D b(Rooms[B].Center());
-			return (a - b).SizeSquared();
-		};
-
-	while (pool.Num() > 0)
+	if (bSplitH)
 	{
-		int32 bestA = -1, bestB = -1; float best = FLT_MAX;
-		for (int32 a : attached)
-			for (int32 b : pool)
-			{
-				const float d = Dist2(a, b);
-				if (d < best) { best = d; bestA = a; bestB = b; }
-			}
-
-		const FIntPoint P0 = ClosestPerimeterPoint(Rooms[bestA], Rooms[bestB]);
-		const FIntPoint P1 = ClosestPerimeterPoint(Rooms[bestB], Rooms[bestA]);
-
-		const int32 hw = HallwayWidth / 2;
-
-		if (P0.X == P1.X || P0.Y == P1.Y)
-		{
-			if (P0.X == P1.X)
-			{
-				const int32 x0 = P0.X - hw, x1 = P0.X + hw;
-				const int32 y0 = FMath::Min(P0.Y, P1.Y), y1 = FMath::Max(P0.Y, P1.Y);
-				HallwayRects.Add(FHallwaySeg(FIntRectSimple(x0, y0, x1, y1)));
-			}
-			else
-			{
-				const int32 y0 = P0.Y - hw, y1 = P0.Y + hw;
-				const int32 x0 = FMath::Min(P0.X, P1.X), x1 = FMath::Max(P0.X, P1.X);
-				HallwayRects.Add(FHallwaySeg(FIntRectSimple(x0, y0, x1, y1)));
-			}
-		}
-		else
-		{
-			if (FMath::RandBool())
-			{
-				{
-					const int32 x0 = P0.X - hw, x1 = P0.X + hw;
-					const int32 y0 = FMath::Min(P0.Y, P1.Y), y1 = FMath::Max(P0.Y, P1.Y);
-					HallwayRects.Add(FHallwaySeg(FIntRectSimple(x0, y0, x1, y1)));
-				}
-				{
-					const int32 y0 = P1.Y - hw, y1 = P1.Y + hw;
-					const int32 x0 = FMath::Min(P0.X, P1.X), x1 = FMath::Max(P0.X, P1.X);
-					HallwayRects.Add(FHallwaySeg(FIntRectSimple(x0, y0, x1, y1)));
-				}
-			}
-			else
-			{
-				{
-					const int32 y0 = P0.Y - hw, y1 = P0.Y + hw;
-					const int32 x0 = FMath::Min(P0.X, P1.X), x1 = FMath::Max(P0.X, P1.X);
-					HallwayRects.Add(FHallwaySeg(FIntRectSimple(x0, y0, x1, y1)));
-				}
-				{
-					const int32 x0 = P1.X - hw, x1 = P1.X + hw;
-					const int32 y0 = FMath::Min(P0.Y, P1.Y), y1 = FMath::Max(P0.Y, P1.Y);
-					HallwayRects.Add(FHallwaySeg(FIntRectSimple(x0, y0, x1, y1)));
-				}
-			}
-		}
-
-		attached.Add(bestB);
-		pool.Remove(bestB);
-	}
-}
-
-FIntPoint AFPSDungeonGenerator::ClosestPerimeterPoint(const FIntRectSimple& A, const FIntRectSimple& B) const
-{
-	const FIntPoint CA = A.Center();
-	const FIntPoint CB = B.Center();
-
-	if (FMath::Abs(CB.X - CA.X) > FMath::Abs(CB.Y - CA.Y))
-	{
-		if (CB.X >= CA.X) return FIntPoint(A.MaxX, FMath::Clamp(CB.Y, A.MinY, A.MaxY));
-		else             return FIntPoint(A.MinX, FMath::Clamp(CB.Y, A.MinY, A.MaxY));
+		int32 Min = Node->Rect.MinY + MinLeafSize + Gap;
+		int32 Max = Node->Rect.MaxY - MinLeafSize - Gap;
+		if (Max <= Min) return false;
+		Node->SplitPos = FMath::RandRange(Min, Max);
+		Node->Left = MakeUnique<FBSPNode>(FIntRectSimple(Node->Rect.MinX, Node->Rect.MinY, Node->Rect.MaxX, Node->SplitPos - Gap / 2));
+		Node->Right = MakeUnique<FBSPNode>(FIntRectSimple(Node->Rect.MinX, Node->SplitPos + Gap / 2, Node->Rect.MaxX, Node->Rect.MaxY));
 	}
 	else
 	{
-		if (CB.Y >= CA.Y) return FIntPoint(FMath::Clamp(CB.X, A.MinX, A.MaxX), A.MaxY);
-		else             return FIntPoint(FMath::Clamp(CB.X, A.MinX, A.MaxX), A.MinY);
+		int32 Min = Node->Rect.MinX + MinLeafSize + Gap;
+		int32 Max = Node->Rect.MaxX - MinLeafSize - Gap;
+		if (Max <= Min) return false;
+		Node->SplitPos = FMath::RandRange(Min, Max);
+		Node->Left = MakeUnique<FBSPNode>(FIntRectSimple(Node->Rect.MinX, Node->Rect.MinY, Node->SplitPos - Gap / 2, Node->Rect.MaxY));
+		Node->Right = MakeUnique<FBSPNode>(FIntRectSimple(Node->SplitPos + Gap / 2, Node->Rect.MinY, Node->Rect.MaxX, Node->Rect.MaxY));
 	}
+	return true;
+}
+
+void AFPSDungeonGenerator::CreateRooms(FBSPNode* Node)
+{
+	if (!Node) return;
+
+	if (Node->IsLeaf())
+	{
+		int32 W = Node->Rect.Width();
+		int32 H = Node->Rect.Height();
+		int32 RW = FMath::Clamp(FMath::RandRange(MinRoomSize, MaxRoomSize), MinRoomSize, W - RoomPadding);
+		int32 RH = FMath::Clamp(FMath::RandRange(MinRoomSize, MaxRoomSize), MinRoomSize, H - RoomPadding);
+		int32 RX = FMath::RandRange(Node->Rect.MinX + RoomPadding, Node->Rect.MaxX - RW - RoomPadding);
+		int32 RY = FMath::RandRange(Node->Rect.MinY + RoomPadding, Node->Rect.MaxY - RH - RoomPadding);
+
+		Node->Room = FIntRectSimple(RX, RY, RX + RW, RY + RH);
+		Rooms.Add(Node->Room);
+	}
+	else
+	{
+		CreateRooms(Node->Left.Get());
+		CreateRooms(Node->Right.Get());
+	}
+}
+
+FBSPNode* AFPSDungeonGenerator::FindLeafWithRoom(FBSPNode* Node)
+{
+	if (!Node) return nullptr;
+	if (Node->IsLeaf() && Node->Room.IsValid()) return Node;
+	if (Node->Left) if (auto* Found = FindLeafWithRoom(Node->Left.Get())) return Found;
+	if (Node->Right) if (auto* Found = FindLeafWithRoom(Node->Right.Get())) return Found;
+	return nullptr;
+}
+
+void AFPSDungeonGenerator::SpawnCharacter()
+{
+	if (Rooms.Num() == 0) return;
+	ACharacter* PlayerChar = UGameplayStatics::GetPlayerCharacter(GetWorld(), 0);
+	if (PlayerChar)
+	{
+		FVector PlayerLoc = ToWorld(Rooms[0].Center()) + FVector(0, 0, 100.f);
+		PlayerChar->SetActorLocation(PlayerLoc);
+		PlayerChar->SetActorRotation(FRotator::ZeroRotator);
+
+		SpawnShop();
+	}
+}
+
+void AFPSDungeonGenerator::SpawnEnemyVolumes()
+{
+	if (!EnemySpawnVolumeClass) return;
+
+	AFPSGameState* GameState = GetWorld()->GetGameState<AFPSGameState>();
+	float LevelScale = GameState ? GameState->GetLevelScale() : 1.0f;
+
+	for (int32 i = 1; i < Rooms.Num(); i++)
+	{
+		const FIntRectSimple& Room = Rooms[i];
+
+		FVector RoomMin = ToWorld(FIntPoint(Room.MinX, Room.MinY));
+		FVector RoomMax = ToWorld(FIntPoint(Room.MaxX, Room.MaxY));
+
+		FVector RoomCenter = (RoomMin + RoomMax) * 0.5f;
+		FVector RoomExtent = (RoomMax - RoomMin) * 0.5f;
+
+		AEnemySpawnVolume* NewVolume = GetWorld()->SpawnActor<AEnemySpawnVolume>(
+			EnemySpawnVolumeClass,
+			RoomCenter + FVector(0, 0, 50.f),
+			FRotator::ZeroRotator
+		);
+
+		if (NewVolume && NewVolume->GetSpawningBox())
+		{
+			NewVolume->SetLevelScale(LevelScale);
+
+			UBoxComponent* Box = NewVolume->GetSpawningBox();
+			Box->SetBoxExtent(FVector(RoomExtent.X, RoomExtent.Y, 100.f));
+			Box->SetWorldLocation(RoomCenter + FVector(0, 0, 50.f));
+			Box->UpdateBounds();
+
+			NewVolume->SpawnEnemiesFromTable();
+		}
+	}
+}
+
+void AFPSDungeonGenerator::SpawnItemVolumes()
+{
+	if (!ItemSpawnVolumeClass) return;
+
+	AFPSGameState* GameState = GetWorld()->GetGameState<AFPSGameState>();
+	float LevelScale = GameState ? GameState->GetLevelScale() : 1.0f;
+
+	for (int32 i = 1; i < Rooms.Num(); i++)
+	{
+		const FIntRectSimple& Room = Rooms[i];
+
+		FVector RoomMin = ToWorld(FIntPoint(Room.MinX, Room.MinY));
+		FVector RoomMax = ToWorld(FIntPoint(Room.MaxX, Room.MaxY));
+
+		FVector RoomCenter = (RoomMin + RoomMax) * 0.5f;
+		FVector RoomExtent = (RoomMax - RoomMin) * 0.5f;
+
+		AItemSpawnVolume* NewVolume = GetWorld()->SpawnActor<AItemSpawnVolume>(
+			ItemSpawnVolumeClass,
+			RoomCenter + FVector(0, 0, 40.f),
+			FRotator::ZeroRotator
+		);
+
+		if (NewVolume && NewVolume->GetSpawningBox())
+		{
+			NewVolume->SetLevelScale(LevelScale);
+
+			UBoxComponent* Box = NewVolume->GetSpawningBox();
+			Box->SetBoxExtent(FVector(RoomExtent.X, RoomExtent.Y, 50.f));
+			Box->SetWorldLocation(RoomCenter + FVector(0, 0, 40.f));
+			Box->UpdateBounds();
+
+			NewVolume->SpawnItemsFromTable();
+		}
+	}
+}
+
+
+void AFPSDungeonGenerator::SpawnShop()
+{
+	if (!ShopClass || Rooms.Num() == 0)
+		return;
+
+	FIntPoint RoomCenter = Rooms[0].Center();
+	FVector RoomWorldLoc = ToWorld(RoomCenter);
+
+	FVector Offset(-300.f, 0.f, -30.f);
+	FVector ShopSpawnLoc = RoomWorldLoc + Offset + FVector(0.f, 0.f, 50.f);
+
+	GetWorld()->SpawnActor<AActor>(
+		ShopClass,
+		ShopSpawnLoc,
+		FRotator(0.f, 180.f, 0.f)
+	);
+}
+
+void AFPSDungeonGenerator::GenerateHallways(FBSPNode* Node)
+{
+	if (!Node || !Node->Left || !Node->Right)
+		return;
+
+	FBSPNode* LeftLeaf = FindLeafWithRoom(Node->Left.Get());
+	FBSPNode* RightLeaf = FindLeafWithRoom(Node->Right.Get());
+	if (!LeftLeaf || !RightLeaf) return;
+
+	const FIntRectSimple& RoomA = LeftLeaf->Room;
+	const FIntRectSimple& RoomB = RightLeaf->Room;
+
+	FIntPoint CenterA = RoomA.Center();
+	FIntPoint CenterB = RoomB.Center();
+	const int32 HW = HallwayWidth / 2;
+
+	FIntPoint Corner;
+	if (FMath::RandBool())
+	{
+		Corner = FIntPoint(CenterB.X, CenterA.Y);
+	}
+	else
+	{
+		Corner = FIntPoint(CenterA.X, CenterB.Y);
+	}
+
+	if (CenterA.X != Corner.X)
+	{
+		FIntRectSimple HallX(
+			FMath::Min(CenterA.X, Corner.X),
+			CenterA.Y - HW,
+			FMath::Max(CenterA.X, Corner.X),
+			CenterA.Y + HW
+		);
+		HallwayRects.Add(FHallwaySeg(HallX));
+	}
+	else if (CenterA.Y != Corner.Y)
+	{
+		FIntRectSimple HallY(
+			CenterA.X - HW,
+			FMath::Min(CenterA.Y, Corner.Y),
+			CenterA.X + HW,
+			FMath::Max(CenterA.Y, Corner.Y)
+		);
+		HallwayRects.Add(FHallwaySeg(HallY));
+	}
+
+	if (Corner.X != CenterB.X)
+	{
+		FIntRectSimple HallX(
+			FMath::Min(Corner.X, CenterB.X),
+			CenterB.Y - HW,
+			FMath::Max(Corner.X, CenterB.X),
+			CenterB.Y + HW
+		);
+		HallwayRects.Add(FHallwaySeg(HallX));
+	}
+	else if (Corner.Y != CenterB.Y)
+	{
+		FIntRectSimple HallY(
+			CenterB.X - HW,
+			FMath::Min(Corner.Y, CenterB.Y),
+			CenterB.X + HW,
+			FMath::Max(Corner.Y, CenterB.Y)
+		);
+		HallwayRects.Add(FHallwaySeg(HallY));
+	}
+
+	GenerateHallways(Node->Left.Get());
+	GenerateHallways(Node->Right.Get());
 }
 
 
 void AFPSDungeonGenerator::SpawnAll()
 {
-	for (const FIntRectSimple& R : Rooms)
-	{
-		BuildRoom(R);
-	}
+	for (const auto& R : Rooms) BuildRoom(R);
+	for (const auto& H : HallwayRects) BuildHallRect(H);
 
-	for (const FHallwaySeg& H : HallwayRects)
-	{
-		BuildHallRect(H);
-	}
+	GenerateWallsSeparated();
+	GenerateDoors();
+
+	SpawnCharacter();
+	SpawnEnemyVolumes();
+	SpawnItemVolumes();
 }
 
 void AFPSDungeonGenerator::BuildRoom(const FIntRectSimple& R)
 {
-	if (RoomWallClass && RoomWallUnit > 1.f)
-		BuildRectWalls(R, RoomWallClass, RoomWallUnit, RoomWallZ);
-
-	TileFloorInRect(R);
+	const float TileSize = FloorSize.X;
+	for (float x = R.MinX; x < R.MaxX; x += TileSize)
+	{
+		for (float y = R.MinY; y < R.MaxY; y += TileSize)
+		{
+			FVector Pos = ToWorld(FIntPoint(x, y));
+			GetWorld()->SpawnActor<AActor>(FloorClass, Pos, FRotator::ZeroRotator);
+			RoomTiles.Add(FIntPoint(x, y));
+		}
+	}
 }
 
 void AFPSDungeonGenerator::BuildHallRect(const FHallwaySeg& H)
 {
-	TileFloorInRect(H.Rect);
-
-	if (!HallSideWallClass || HallSideUnit <= 1.f) return;
-
-	const FIntRectSimple& R = H.Rect;
-	const FVector A = ToWorld(FIntPoint(R.MinX, R.MinY));
-	const FVector B = ToWorld(FIntPoint(R.MaxX, R.MinY));
-	const FVector C = ToWorld(FIntPoint(R.MaxX, R.MaxY));
-	const FVector D = ToWorld(FIntPoint(R.MinX, R.MaxY));
-
-	const float LenX = FVector::Dist2D(A, B);
-	const float LenY = FVector::Dist2D(B, C);
-	if (LenX >= LenY)
+	const float TileX = FloorSize.X, TileY = FloorSize.Y;
+	for (float X = H.Rect.MinX; X < H.Rect.MaxX; X += TileX)
 	{
-		TileWallAlongLine(HallSideWallClass, A, B, HallSideUnit, 0.f, HallSideZ);  
-		TileWallAlongLine(HallSideWallClass, D, C, HallSideUnit, 0.f, HallSideZ);   
-	}
-	else
-	{
-		TileWallAlongLine(HallSideWallClass, B, C, HallSideUnit, 90.f, HallSideZ);   
-		TileWallAlongLine(HallSideWallClass, A, D, HallSideUnit, 90.f, HallSideZ);  
-	}
-}
-
-void AFPSDungeonGenerator::BuildRectWalls(const FIntRectSimple& R, TSubclassOf<AActor> WallClass, float UnitLen, float ZOfs)
-{
-	const FVector A = ToWorld({ R.MinX, R.MinY }) + FVector(0, 0, ZOfs);
-	const FVector B = ToWorld({ R.MaxX, R.MinY }) + FVector(0, 0, ZOfs);
-	const FVector C = ToWorld({ R.MaxX, R.MaxY }) + FVector(0, 0, ZOfs);
-	const FVector D = ToWorld({ R.MinX, R.MaxY }) + FVector(0, 0, ZOfs);
-
-	TileWallAlongLine(WallClass, A, B, UnitLen, 0.f, ZOfs);
-	TileWallAlongLine(WallClass, B, C, UnitLen, 90.f, ZOfs);
-	TileWallAlongLine(WallClass, C, D, UnitLen, 180.f, ZOfs);
-	TileWallAlongLine(WallClass, D, A, UnitLen, 90.f, ZOfs);
-}
-
-void AFPSDungeonGenerator::TileWallAlongLine(TSubclassOf<AActor> WallClass, const FVector& A, const FVector& B, float UnitLen, float YawDeg, float ZOfs)
-{
-	if (!*WallClass || UnitLen <= 1.f) return;
-
-	const float Dist = FVector::Dist2D(A, B);
-	if (Dist < UnitLen * 0.5f) return;
-
-	const int32 Count = FMath::CeilToInt(Dist / UnitLen);
-	const FVector Dir = (B - A).GetSafeNormal2D();
-
-	for (int32 i = 0; i < Count; ++i)
-	{
-		FVector Loc2D = A + Dir * (UnitLen * i);
-		if (i == Count - 1) Loc2D = B - Dir * (UnitLen * 0.5f); 
-
-		const FVector Loc = FVector(Loc2D.X, Loc2D.Y, A.Z); 
-		GetWorld()->SpawnActor<AActor>(WallClass, Loc, FRotator(0.f, YawDeg, 0.f));
-	}
-}
-
-void AFPSDungeonGenerator::TileFloorInRect(const FIntRectSimple& RLocal)
-{
-	if (!*FloorClass || FloorTileX <= 1.f || FloorTileY <= 1.f) return;
-
-	const int32 CountX = FMath::CeilToInt((RLocal.MaxX - RLocal.MinX) / FloorTileX);
-	const int32 CountY = FMath::CeilToInt((RLocal.MaxY - RLocal.MinY) / FloorTileY);
-
-	for (int32 ix = 0; ix < CountX; ++ix)
-	{
-		float XPos = RLocal.MinX + FloorTileX * (ix + 0.5f);
-		if (XPos + FloorTileX * 0.5f > RLocal.MaxX) XPos = RLocal.MaxX - FloorTileX * 0.5f;
-
-		for (int32 iy = 0; iy < CountY; ++iy)
+		for (float Y = H.Rect.MinY; Y < H.Rect.MaxY; Y += TileY)
 		{
-			float YPos = RLocal.MinY + FloorTileY * (iy + 0.5f);
-			if (YPos + FloorTileY * 0.5f > RLocal.MaxY) YPos = RLocal.MaxY - FloorTileY * 0.5f;
-
-			const int32 Xi = FMath::RoundToInt(XPos);
-			const int32 Yi = FMath::RoundToInt(YPos);
-			const FVector Loc = ToWorld({ Xi, Yi }) + FVector(0, 0, FloorZ);
+			FVector Loc = ToWorld(FIntPoint(X, Y));
 			GetWorld()->SpawnActor<AActor>(FloorClass, Loc, FRotator::ZeroRotator);
+			HallTiles.Add(FIntPoint(X, Y));
+		}
+	}
+}
+
+void AFPSDungeonGenerator::GenerateWallsSeparated()
+{
+	GenerateWallsFromTiles(RoomTiles, HallTiles, WallClass);
+	GenerateWallsFromTiles(HallTiles, RoomTiles, HallWallClass);
+}
+
+
+void AFPSDungeonGenerator::GenerateWallsFromTiles(
+	const TSet<FIntPoint>& MainTiles,
+	const TSet<FIntPoint>& NeighborTiles,
+	TSubclassOf<AActor> WallType)
+{
+	if (MainTiles.Num() == 0 || !WallType) return;
+
+	const bool bIsHall = (WallType == HallWallClass);
+
+	const float TileX = bIsHall ? FMath::Min(FloorSize.X, (float)HallwayWidth) : FloorSize.X;
+	const float TileY = bIsHall ? FMath::Min(FloorSize.Y, (float)HallwayWidth) : FloorSize.Y;
+
+	const float WallLength = bIsHall ? HallWallSize.X : WallSize.X;
+	const float HalfX = TileX * 0.5f;
+	const float HalfY = TileY * 0.5f;
+	const float WallHalf = WallLength * 0.5f;
+	const float Epsilon = 0.1f;
+
+	TSet<FIntPoint> All = MainTiles.Union(NeighborTiles);
+	TSet<FVector> PlacedWalls;
+
+	for (const FIntPoint& Tile : MainTiles)
+	{
+		struct FDir { int X; int Y; FRotator Rot; FVector Forward; };
+		TArray<FDir> Dirs = {
+			{ 1, 0, FRotator(0, 0, 0), FVector(1, 0, 0) },
+			{ -1, 0, FRotator(0, 180, 0), FVector(-1, 0, 0) },
+			{ 0, 1, FRotator(0, 90, 0), FVector(0, 1, 0) },
+			{ 0, -1, FRotator(0, 270, 0), FVector(0, -1, 0) }
+		};
+
+		for (auto Dir : Dirs)
+		{
+			bool bHasNeighbor = false;
+
+			for (const FIntPoint& Other : All)
+			{
+				float DistX = FMath::Abs(Other.X - (Tile.X + Dir.X * TileX));
+				float DistY = FMath::Abs(Other.Y - (Tile.Y + Dir.Y * TileY));
+
+				if (DistX <= TileX * 0.5f + Epsilon && DistY <= TileY * 0.5f + Epsilon)
+				{
+					bHasNeighbor = true;
+					break;
+				}
+			}
+
+			if (!bHasNeighbor)
+			{
+				FVector Offset(Dir.X * (HalfX + WallHalf), Dir.Y * (HalfY + WallHalf), 0.f);
+				FVector WallCenter = ToWorld(Tile) + Offset;
+
+				float TileLength = (FMath::Abs(Dir.X) > 0) ? TileX : TileY;
+				float ScaleRatio = TileLength / WallLength;
+
+				AActor* WallActor = GetWorld()->SpawnActor<AActor>(WallType, WallCenter, Dir.Rot);
+				if (WallActor)
+				{
+					WallActor->SetActorScale3D(FVector(ScaleRatio, 1.0f, 1.0f));
+					PlacedWalls.Add(WallCenter);
+				}
+			}
+		}
+	}
+}
+
+void AFPSDungeonGenerator::GenerateDoors()
+{
+	if (!DoorClass) return;
+
+	const float TileX = FloorSize.X;
+	const float TileY = FloorSize.Y;
+	const float WallHalf = WallSize.Y * 0.5f;
+	const float ZOffset = 0.f;
+
+	TSet<FVector> PlacedDoors;
+
+	for (const FIntRectSimple& Room : Rooms)
+	{
+		TArray<FIntPoint> EdgeTiles;
+		for (int32 X = Room.MinX; X < Room.MaxX; X += TileX)
+		{
+			EdgeTiles.Add(FIntPoint(X, Room.MinY));
+			EdgeTiles.Add(FIntPoint(X, Room.MaxY));
+		}
+		for (int32 Y = Room.MinY; Y < Room.MaxY; Y += TileY)
+		{
+			EdgeTiles.Add(FIntPoint(Room.MinX, Y));
+			EdgeTiles.Add(FIntPoint(Room.MaxX, Y));
+		}
+
+		TArray<FIntPoint> AdjacentHallTiles;
+
+		for (const FIntPoint& Tile : EdgeTiles)
+		{
+			for (const FIntPoint& HallTile : HallTiles)
+			{
+				float Dist = FVector2D(Tile - HallTile).Size();
+				if (Dist < TileX * 0.6f)
+				{
+					AdjacentHallTiles.Add(Tile);
+					break;
+				}
+			}
+		}
+
+		if (AdjacentHallTiles.Num() == 0)
+			continue;
+
+		FVector2D Sum(0, 0);
+		for (const FIntPoint& P : AdjacentHallTiles)
+			Sum += FVector2D(P.X, P.Y);
+
+		FVector2D Avg = Sum / AdjacentHallTiles.Num();
+
+		FVector2D Dir(0, 0);
+		for (const FIntPoint& HallTile : HallTiles)
+		{
+			float Dist = FVector2D(HallTile - FIntPoint(Avg.X, Avg.Y)).Size();
+			if (Dist < TileX * 2.f)
+				Dir += FVector2D(HallTile - FIntPoint(Avg.X, Avg.Y)).GetSafeNormal();
+		}
+		Dir.Normalize();
+
+		FRotator DoorRot = FRotator::ZeroRotator;
+		if (FMath::Abs(Dir.X) > FMath::Abs(Dir.Y))
+			DoorRot = (Dir.X > 0) ? FRotator(0, 90, 0) : FRotator(0, 270, 0);
+		else
+			DoorRot = (Dir.Y > 0) ? FRotator(0, 0, 0) : FRotator(0, 180, 0); 
+
+		FVector DoorLoc = ToWorld(FIntPoint(Avg.X, Avg.Y)) + FVector(Dir.X * WallHalf, Dir.Y * WallHalf, ZOffset);
+
+		if (!PlacedDoors.Contains(DoorLoc))
+		{
+			GetWorld()->SpawnActor<AActor>(DoorClass, DoorLoc, DoorRot);
+			DrawDebugBox(GetWorld(), DoorLoc, FVector(40.f, 10.f, 50.f), FColor::Cyan, false, 10.f, 0, 2.f);
+			PlacedDoors.Add(DoorLoc);
 		}
 	}
 }

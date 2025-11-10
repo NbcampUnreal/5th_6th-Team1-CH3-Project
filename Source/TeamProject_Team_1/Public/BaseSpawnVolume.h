@@ -4,18 +4,20 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Components/BoxComponent.h"
 #include "BaseSpawnVolume.generated.h"
 
 class UBoxComponent;
 
 UCLASS()
-class TEST1_API ABaseSpawnVolume : public AActor
+class TEAMPROJECT_TEAM_1_API ABaseSpawnVolume : public AActor
 {
 	GENERATED_BODY()
 	
 public:
 	ABaseSpawnVolume();
 
+	UBoxComponent* GetSpawningBox() const { return SpawningBox; }
 protected:
 	virtual void BeginPlay() override;
 
@@ -33,9 +35,5 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
 	TSubclassOf<AActor> DefaultSpawnClass;
-
-	UFUNCTION(BlueprintCallable, Category = "Spawning")
-	void SpawnObject(TSubclassOf<AActor> Class);
-	
 
 };

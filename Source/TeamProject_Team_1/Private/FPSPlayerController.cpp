@@ -3,6 +3,7 @@
 
 #include "FPSPlayerController.h"
 #include "EnhancedInputSubsystems.h"
+#include "FPSHUD.h"
 #include "GameFramework/PlayerController.h"
 
 AFPSPlayerController::AFPSPlayerController() :
@@ -25,9 +26,61 @@ void AFPSPlayerController::BeginPlay()
 			}
 		}
 	}
+
+	HUDWidgetRef = CreateWidget<UFPSHUD>(this, HUDWidgetClass);
+
+	if (HUDWidgetRef)
+	{
+		HUDWidgetRef->AddToViewport();
+	}
 	
 	bShowMouseCursor = false;
 	bEnableClickEvents = false;
 	bEnableMouseOverEvents = true;
 	SetInputMode(FInputModeGameOnly());
+}
+
+void AFPSPlayerController::ShowGameOverUI()
+{
+	if (!GameOverUIClass) return;
+
+	UGameOverWidget* GameOverUI = CreateWidget<UGameOverWidget>(this, GameOverUIClass);
+
+	if (GameOverUI)
+	{
+		HUDWidgetRef->RemoveFromParent();
+
+		GameOverUI->PlayGameOverUI();
+		GameOverUI->AddToViewport();
+	}
+}
+
+void AFPSPlayerController::ShowGameCompleteUI()
+{
+	if (!GameOverUIClass) return;
+
+	UGameOverWidget* GameOverUI = CreateWidget<UGameOverWidget>(this, GameOverUIClass);
+
+	if (GameOverUI)
+	{
+		HUDWidgetRef->RemoveFromParent();
+
+		GameOverUI->PlayGameCompleteUI();
+		GameOverUI->AddToViewport();
+	}
+}
+
+void AFPSPlayerController::ShowLevelCompleteUI()
+{
+	if (!GameOverUIClass) return;
+
+	UGameOverWidget* GameOverUI = CreateWidget<UGameOverWidget>(this, GameOverUIClass);
+
+	if (GameOverUI)
+	{
+		HUDWidgetRef->RemoveFromParent();
+
+		GameOverUI->PlayLevelCompleteUI();
+		GameOverUI->AddToViewport();
+	}
 }
