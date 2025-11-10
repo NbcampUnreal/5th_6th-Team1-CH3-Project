@@ -116,7 +116,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 			EnhancedInputComponent->BindAction(ReloadAction, ETriggerEvent::Started, this, &APlayerCharacter::DoReload);
 
-			EnhancedInputComponent->BindAction(KillTest, ETriggerEvent::Started, this, &APlayerCharacter::Die);
+			//EnhancedInputComponent->BindAction(KillTest, ETriggerEvent::Started, this, &APlayerCharacter::Die);
 		}
 	}
 	else

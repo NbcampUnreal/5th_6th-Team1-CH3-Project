@@ -188,8 +188,8 @@ void AFPSGameState::PlayBGM(int32 LevelIndex)
 
 void AFPSGameState::StopBGM()
 {
-    if (!BGMComponent) return;
-    if (!BGMComponent->IsValidLowLevelFast() || BGMComponent->IsBeingDestroyed())
+    if (!IsValid(BGMComponent)) return;
+    if (!IsValid(BGMComponent) || BGMComponent->IsBeingDestroyed())
     {
         BGMComponent = nullptr;
         return;

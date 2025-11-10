@@ -256,6 +256,9 @@ bool UInventoryGridWidget::NativeOnDragOver(const FGeometry& InGeometry, const F
 		DraggedItemTopLeftTile = FIntPoint(FMath::TruncToInt32(AdjustedPosition.X / InventoryComponent->TileSize),
 			FMath::TruncToInt32(AdjustedPosition.Y / InventoryComponent->TileSize)) - (ResultTile / 2);
 
+		DraggedItemTopLeftTile.X = FMath::Clamp(DraggedItemTopLeftTile.X, 0, InventoryComponent->Colums - DraggedItem->GetDimensions().X);
+		DraggedItemTopLeftTile.Y = FMath::Clamp(DraggedItemTopLeftTile.Y, 0, InventoryComponent->Rows - DraggedItem->GetDimensions().Y);
+
 		return true;
 	}
 	return false;
@@ -341,6 +344,8 @@ void UInventoryGridWidget::DrawBackgroundBox(AFPSItemBase* Item, FLinearColor My
 
 void UInventoryGridWidget::Refresh()
 {
+	if (!InventoryComponent) return;
+	
 	TArray<AFPSItemBase*> Keys;
 	InventoryComponent->GetAllItems().GetKeys(Keys);
 	

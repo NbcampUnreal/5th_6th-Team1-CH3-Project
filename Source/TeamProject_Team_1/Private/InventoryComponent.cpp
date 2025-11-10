@@ -44,7 +44,15 @@ bool UInventoryComponent::TryAddItem(AFPSItemBase* ItemToAdd)
 		{
 			if (IsRoomAvailable(ItemToAdd, i))
 			{
-				AddItemAt(ItemToAdd, i);
+				int32 SafeIndex = i;
+				FIntPoint Tile = IndexToTile(SafeIndex);
+
+				Tile.X = FMath::Clamp(Tile.X, 0, Colums - ItemToAdd->GetDimensions().X);
+				Tile.Y = FMath::Clamp(Tile.Y, 0, Rows - ItemToAdd->GetDimensions().Y);
+				SafeIndex = TileToIndex(Tile);
+				if (SafeIndex == INDEX_NONE) continue;
+				
+				AddItemAt(ItemToAdd, SafeIndex);
 				IncreaseWeight(ItemToAdd->ItemData.Weight);
 				return true;
 			}
@@ -54,7 +62,15 @@ bool UInventoryComponent::TryAddItem(AFPSItemBase* ItemToAdd)
 		{
 			if (IsRoomAvailable(ItemToAdd, i))
 			{
-				AddItemAt(ItemToAdd, i);
+				int32 SafeIndex = i;
+				FIntPoint Tile = IndexToTile(SafeIndex);
+
+				Tile.X = FMath::Clamp(Tile.X, 0, Colums - ItemToAdd->GetDimensions().X);
+				Tile.Y = FMath::Clamp(Tile.Y, 0, Rows - ItemToAdd->GetDimensions().Y);
+				SafeIndex = TileToIndex(Tile);
+				if (SafeIndex == INDEX_NONE) continue;
+				
+				AddItemAt(ItemToAdd, SafeIndex);
 				IncreaseWeight(ItemToAdd->ItemData.Weight);
 				return true;
 			}
@@ -68,30 +84,34 @@ bool UInventoryComponent::TryAddItem(AFPSItemBase* ItemToAdd)
 //아이템이 들어갈 공간이 있는지 확인
 bool UInventoryComponent::IsRoomAvailable(AFPSItemBase* ItemToAdd, int32 TopLeftIndex)
 {
+	if (!ItemToAdd || TopLeftIndex == INDEX_NONE) return false;
+	
 	FIntPoint Dimensions = ItemToAdd->GetDimensions();
 	FIntPoint Tile = IndexToTile(TopLeftIndex);
+
+	Tile.X = FMath::Clamp(Tile.X, 0, Colums - Dimensions.X);
+	Tile.Y = FMath::Clamp(Tile.Y, 0, Rows - Dimensions.Y);
 
 	for (int32 i = Tile.X; i <= Tile.X + Dimensions.X - 1; ++i)
 	{
 		for (int32 j = Tile.Y; j <= Tile.Y + Dimensions.Y - 1; ++j)
 		{
-			if (IsTileValid(FIntPoint(i, j)))
-			{
-				int32 Index = TileToIndex(FIntPoint(i, j));
+			FIntPoint CurrentTile(i, j);
 
-				if (GetResultAtIndex(Index))
-				{
-					if (GetItemAtIndex(Index))
-					{
-						return false;
-					}
-				}
-				else
-				{
-					return false;
-				}
+			if (!IsTileValid(CurrentTile))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("IsRoomAvailable: Invalid tile (%d,%d)"), i, j);
+				return false;
 			}
-			else
+
+			int32 Index = TileToIndex(CurrentTile);
+			if (Index == INDEX_NONE || !GetResultAtIndex(Index))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("IsRoomAvailable: Index invalid for tile (%d,%d)"), i, j);
+				return false;
+			}
+
+			if (GetItemAtIndex(Index))
 			{
 				return false;
 			}
@@ -116,20 +136,36 @@ bool UInventoryComponent::IsTileValid(FIntPoint Tile)
 //아이템이 인벤토리 배열 내부에 들어갈 수 있는지
 bool UInventoryComponent::GetResultAtIndex(int32 Index)
 {
+	if (Index == INDEX_NONE)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("GetResultAtIndex: Index is INDEX_NONE"));
+		return false;
+	}
+
 	if (Items.IsValidIndex(Index))
 	{
 		return true;
 	}
+
+	UE_LOG(LogTemp, Warning, TEXT("GetResultAtIndex: Invalid index %d"), Index);
 	return false;
 }
 
 //인덱스에 있는 아이템 반환
 AFPSItemBase* UInventoryComponent::GetItemAtIndex(int32 Index)
 {
+	if (Index == INDEX_NONE)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("GetItemAtIndex: Index is INDEX_NONE"));
+		return nullptr;
+	}
+
 	if (Items.IsValidIndex(Index))
 	{
 		return Items[Index];
 	}
+
+	UE_LOG(LogTemp, Warning, TEXT("GetItemAtIndex: Invalid index %d"), Index);
 	return nullptr;
 }
 
@@ -143,6 +179,13 @@ FIntPoint UInventoryComponent::IndexToTile(int32 Index)
 int32 UInventoryComponent::TileToIndex(FIntPoint Tile)
 {
 	int32 Index = Tile.X + Tile.Y * Colums;
+
+	if (Tile.X < 0 || Tile.Y < 0 || Tile.X >= Colums || Tile.Y >= Rows)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("TileToIndex: invalid tile (%d, %d)"), Tile.X, Tile.Y);
+		return INDEX_NONE;
+	}
+
 	return Index;
 }
 
@@ -150,6 +193,8 @@ int32 UInventoryComponent::TileToIndex(FIntPoint Tile)
 //아이템이 차지하는 모든 칸을 같은 아이템으로 채움
 void UInventoryComponent::AddItemAt(AFPSItemBase* ItemToAdd, int32 TopLeftIndex)
 {
+	if (!ItemToAdd || TopLeftIndex == INDEX_NONE) return;
+	
 	FIntPoint Dimensions = ItemToAdd->GetDimensions();
 	FIntPoint Tile = IndexToTile(TopLeftIndex);
 
@@ -157,7 +202,25 @@ void UInventoryComponent::AddItemAt(AFPSItemBase* ItemToAdd, int32 TopLeftIndex)
 	{
 		for (int32 j = Tile.Y; j <= Tile.Y + Dimensions.Y - 1; ++j)
 		{
-			Items[TileToIndex(FIntPoint(i, j))] = ItemToAdd;
+			//Items[TileToIndex(FIntPoint(i, j))] = ItemToAdd;
+			FIntPoint TargetTile(i, j);
+
+			if (!IsTileValid(TargetTile))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("AddItemAt: Skipping invalid tile (%d,%d)"), i, j);
+				continue;
+			}
+
+			int32 Index = TileToIndex(TargetTile);
+			if (Index == INDEX_NONE || !Items.IsValidIndex(Index)) continue;
+
+			if (Items[Index] && Items[Index] != ItemToAdd)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("AddItemAt: Tile (%d,%d) already occupied by %s"), i, j, *Items[Index]->GetName());
+				continue;
+			}
+
+			Items[Index] = ItemToAdd;
 		}
 	}
 
