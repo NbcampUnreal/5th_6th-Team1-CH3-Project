@@ -34,6 +34,6 @@ FVector ABaseSpawnVolume::GetRandomPointInVolume() const
     return FVector(
         FMath::FRandRange(Min.X, Max.X),
         FMath::FRandRange(Min.Y, Max.Y),
-        FMath::FRandRange(Min.Z, Max.Z)
+        FMath::FRandRange(115.f, 130.f)
     );
 }
