@@ -41,11 +41,11 @@ TextRPGGAme
   │      
   ├─ Item
   │    ├─ FPSItemBase.h
+  │    │   ├─ IB_Healing.h
+  │    │   └─ IB_Injector.h
   │    ├─ FPSItemData.h
   │    ├─ FPSItemInterface.h
   │    ├─ FPSShop.h
-  │    ├─ IB_Healing.h
-  │    ├─ IB_Injector.h
   │    └─ ItemSpawnData.h
   │
   ├─ HUD
@@ -56,19 +56,25 @@ TextRPGGAme
   │    └─ GameOverWidget.h
   │
   ├─ Character
-  │    ├─ Character.cpp
-  │    └─ Character.h
-  │      
-  └─ Monster
-       ├─ BossMonster.cpp
-       ├─ BossMonster.h
-       ├─ Goblin.cpp
-       ├─ Goblin.h
-       ├─ Monster.h
-       ├─ Orc.cpp
-       ├─ Orc.h
-       ├─ Troll.cpp 
-       └─ Troll.h
+  │    └─ CharacterBase.h
+  │        ├─ PlayerCharacter.h
+  │        └─ EnemyBase.h
+  │            ├─ EnemyAssassin.h
+  │            ├─ EnemySoldier.h
+  │            ├─ EnemyWall.h
+  │            └─ EnemyZombie.h
+  ├─ Weapon
+  │    └─ WeaponBase.h
+  │        ├─ Weapon.h
+  │        └─ MeleeWeapon.h
+  └─ Map
+       ├─ FPSDungeonGenerator.h
+       ├─ HallwayActor.h
+       ├─ FloorActor.h
+       ├─ RoomActor.h
+       ├─ EnemySpawnVolume.h
+       └─ ItemSpawnVolume.h
+  
 ```
 # 추가 구현
 - 그리드 형태의 인벤토리 구현
