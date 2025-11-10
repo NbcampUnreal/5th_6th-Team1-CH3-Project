@@ -47,7 +47,7 @@ void AAssassinAIController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (BlackboardComp || !BlackboardComp->GetValueAsObject(TEXT("TargetActor")))
+	if (BlackboardComp && !BlackboardComp->GetValueAsObject(TEXT("TargetActor")))
 	{
 		BlackboardComp->SetValueAsObject(TEXT("TargetActor"), PlayerPawn);
 		UE_LOG(LogTemp, Error, TEXT("test"));
