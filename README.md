@@ -64,10 +64,12 @@ TextRPGGAme
   │            ├─ EnemySoldier.h
   │            ├─ EnemyWall.h
   │            └─ EnemyZombie.h
+  │
   ├─ Weapon
   │    └─ WeaponBase.h
   │        ├─ Weapon.h
   │        └─ MeleeWeapon.h
+  │
   ├─ Map
   │    ├─ FPSDungeonGenerator.h
   │    ├─ HallwayActor.h
@@ -75,12 +77,11 @@ TextRPGGAme
   │    ├─ RoomActor.h
   │    ├─ EnemySpawnVolume.h
   │    └─ ItemSpawnVolume.h
-  ├─ AIController
-  │    ├─ EnemyAIController.h
-  │    ├─ EnemyAssassinAIController.h
-  │            └─EnemyWallAIController.h
-
-
+  │
+  └─ AIController
+       ├─ EnemyAIController.h
+       └─ EnemyAssassinAIController.h
+               └─EnemyWallAIController.h
 ```
 
 # 추가 구현
