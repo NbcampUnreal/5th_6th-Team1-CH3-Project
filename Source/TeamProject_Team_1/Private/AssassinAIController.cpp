@@ -27,7 +27,6 @@ void AAssassinAIController::OnPossess(APawn* InPawn)
 
 	if (BlackboardComp)
 	{
-		BlackboardComp->SetValueAsObject(TEXT("TargetActor"), PlayerPawn);
 		BlackboardComp->SetValueAsBool(TEXT("bIsInAttackRange"), false);
 		BlackboardComp->SetValueAsBool(TEXT("bShouldFlee"), false);
 
@@ -42,6 +41,17 @@ void AAssassinAIController::BeginPlay()
 	Super::BeginPlay();
 
 	PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+}
+
+void AAssassinAIController::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (BlackboardComp || !BlackboardComp->GetValueAsObject(TEXT("TargetActor")))
+	{
+		BlackboardComp->SetValueAsObject(TEXT("TargetActor"), PlayerPawn);
+		UE_LOG(LogTemp, Error, TEXT("test"));
+	}
 }
 
 bool AAssassinAIController::IsVisibleToPlayer()
