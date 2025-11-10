@@ -359,6 +359,8 @@ void UInventoryGridWidget::Refresh()
 				CharacterRef->ItemWidget->OnItemClicked.AddDynamic(IWTarget, &UInventoryWidget::HandleItemClicked);
 			}
 
+			if (!AddedItem) continue;
+
 			int32 X = InventoryComponent->GetAllItems()[AddedItem].X * InventoryComponent->TileSize;
 			int32 Y = InventoryComponent->GetAllItems()[AddedItem].Y * InventoryComponent->TileSize;
 
