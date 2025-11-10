@@ -14,6 +14,8 @@ AEnemySoldier::AEnemySoldier()
 
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	DamageMultipliers["head"] = 5.0f;
 }
 
 void AEnemySoldier::BeginPlay()

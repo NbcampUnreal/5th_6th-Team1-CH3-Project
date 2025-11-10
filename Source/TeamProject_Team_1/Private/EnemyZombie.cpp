@@ -5,6 +5,8 @@
 
 AEnemyZombie::AEnemyZombie()
 {
+	HP = 300.f;
+
 	WalkSpeed = 50.f;
 	WalkMultiplyer = 1.5f;
 
