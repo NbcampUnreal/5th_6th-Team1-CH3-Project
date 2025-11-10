@@ -24,7 +24,7 @@ Scrap Escape
 ```less
 TextRPGGAme
 ┗ src
-  ├─ TextRPGGame.sln
+  ├─ TeamProject_Team_1.sln
   │                          
   ├─ GameMode
   │    ├─ FPSGameModeBase.cpp
